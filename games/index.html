@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spiele</title>
+<meta name="description" content="Kleine Browser-Spiele, direkt spielbar ohne Installation und ohne Konto.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  /* Eigenständige Spieleseite: lokale Schriften, keine Verbindung zu fremden Servern, keine Links zur Firmenseite */
+  @font-face{font-family:'Manrope';font-weight:700;font-display:swap;src:url('/fonts/manrope-latin-700-normal.woff2') format('woff2')}
+  @font-face{font-family:'Manrope';font-weight:800;font-display:swap;src:url('/fonts/manrope-latin-800-normal.woff2') format('woff2')}
+  @font-face{font-family:'Inter';font-weight:400;font-display:swap;src:url('/fonts/inter-latin-400-normal.woff2') format('woff2')}
+  @font-face{font-family:'Inter';font-weight:600;font-display:swap;src:url('/fonts/inter-latin-600-normal.woff2') format('woff2')}
+  :root{
+    --sky:#8fd3ff; --sky-2:#d6f0ff; --ink:#16212b; --ink-soft:#52606d; --card:#ffffff; --line:#d9e6ef;
+    --leaf:#3f9a4f; --amber:#f0a030; --amber-ink:#8a5208;
+    --display:'Manrope', system-ui, sans-serif; --body:'Inter', system-ui, sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:var(--body);color:var(--ink);background:linear-gradient(180deg,var(--sky) 0,var(--sky-2) 520px,#f3f8fb 520px);min-height:100vh;line-height:1.55}
+  .wrap{max-width:1120px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+  header{padding-block:56px 40px;position:relative;overflow:hidden}
+  .badge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.75);border-radius:999px;padding:6px 14px;font-weight:600;font-size:.88rem;color:var(--leaf)}
+  .badge i{width:8px;height:8px;border-radius:50%;background:var(--leaf)}
+  h1{font-family:var(--display);font-weight:800;font-size:clamp(2.4rem,6vw,4rem);line-height:1.05;margin:16px 0 12px;letter-spacing:-.02em;text-wrap:balance}
+  h1 span{color:var(--amber-ink)}
+  .sub{max-width:56ch;color:var(--ink-soft);font-size:1.08rem;margin:0}
+  .share{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:22px;color:var(--ink-soft);font-size:.92rem}
+  .share code{background:rgba(255,255,255,.85);border-radius:8px;padding:5px 10px;font-size:.88rem;overflow-wrap:anywhere;user-select:all}
+  .share button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;color:var(--ink)}
+  .share button:hover{background:#f3f8fb}
+  .cloud{position:absolute;background:#fff;border-radius:999px;opacity:.8;pointer-events:none}
+  .cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+  .c1{width:160px;height:44px;right:8%;top:40px}.c1::before{width:70px;height:70px;left:24px;top:-34px}.c1::after{width:56px;height:56px;left:80px;top:-22px}
+  .c2{width:110px;height:32px;right:30%;top:120px;opacity:.6}.c2::before{width:50px;height:50px;left:16px;top:-24px}.c2::after{width:40px;height:40px;left:56px;top:-16px}
+  main{padding-block:12px 64px}
+  h2{font-family:var(--display);font-weight:800;font-size:1.6rem;margin:0 0 18px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:24px}
+  .game{background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 8px 24px rgba(22,33,43,.08);transition:transform .2s ease,box-shadow .2s ease;min-width:0}
+  .game:hover{transform:translateY(-3px);box-shadow:0 16px 36px rgba(22,33,43,.12)}
+  .cover{display:block;aspect-ratio:16/10;max-width:100%;background:#cfe9fb;overflow:hidden}
+  .cover img{width:100%;height:100%;object-fit:cover;display:block}
+  .body{padding:20px 22px 22px;display:flex;flex-direction:column;gap:10px;flex:1}
+  .head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .head h3{font-family:var(--display);font-weight:800;font-size:1.3rem;margin:0 6px 0 0}
+  .pill{font-size:.78rem;font-weight:600;border-radius:999px;padding:3px 10px;background:#eef4f8;color:var(--ink-soft)}
+  .pill.neu{background:#fff1d9;color:var(--amber-ink)}
+  .body p{margin:0;color:var(--ink-soft)}
+  .meta{font-size:.86rem;color:#7a8794}
+  .play{margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:800;text-decoration:none;color:var(--ink);background:var(--amber);border-radius:14px;padding:11px 20px;box-shadow:0 4px 0 var(--amber-ink);transition:transform .08s,box-shadow .08s}
+  .play:hover{transform:translateY(-1px)}
+  .play:active{transform:translateY(3px);box-shadow:0 1px 0 var(--amber-ink)}
+  a:focus-visible,button:focus-visible{outline:3px solid #2b7bd8;outline-offset:3px}
+  footer{padding-block:24px 40px;color:#7a8794;font-size:.88rem}
+  @media (prefers-reduced-motion:reduce){.game,.play{transition:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="cloud c1"></div><div class="cloud c2"></div>
+  <div class="wrap">
+    <span class="badge"><i></i>Direkt im Browser spielbar</span>
+    <h1>Spiele <span>zum Losspielen</span></h1>
+    <p class="sub">Kleine Browser-Spiele, ohne Installation und ohne Konto. Einfach auswählen und loslegen. Der Spielstand bleibt in deinem Browser gespeichert.</p>
+    <div class="share">
+      <span>Link zum Teilen:</span>
+      <code id="shareUrl">https://ru-services.de/games/</code>
+      <button type="button" id="copyBtn">Kopieren</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <h2>Alle Spiele</h2>
+    <div class="grid" id="gameGrid"></div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">Weitere Spiele folgen.</div>
+</footer>
+
+<script src="games.js"></script>
+<script>
+(function () {
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const games = typeof GAMES !== "undefined" ? GAMES : [];
+  document.getElementById("gameGrid").innerHTML = games.map((g) => {
+    const url = encodeURIComponent(g.ordner) + "/";
+    const cover = g.cover ? `<a class="cover" href="${url}" tabindex="-1" aria-hidden="true"><img src="${url}${esc(g.cover)}" alt="" loading="lazy"></a>` : "";
+    return `<article class="game">
+      ${cover}
+      <div class="body">
+        <div class="head"><h3>${esc(g.name)}</h3>
+          ${g.status ? `<span class="pill${g.status === "Neu" ? " neu" : ""}">${esc(g.status)}</span>` : ""}
+          ${g.genre ? `<span class="pill">${esc(g.genre)}</span>` : ""}</div>
+        <p>${esc(g.beschreibung || "")}</p>
+        ${g.steuerung ? `<div class="meta">${esc(g.steuerung)}</div>` : ""}
+        <a class="play" href="${url}">Jetzt spielen →</a>
+      </div>
+    </article>`;
+  }).join("");
+
+  const shareEl = document.getElementById("shareUrl");
+  if (location.hostname === "ru-services.de") shareEl.textContent = location.origin + location.pathname.replace(/index\.html$/, "");
+  document.getElementById("copyBtn").addEventListener("click", (e) => {
+    const btn = e.currentTarget, text = shareEl.textContent;
+    const done = () => { btn.textContent = "Kopiert"; setTimeout(() => (btn.textContent = "Kopieren"), 1800); };
+    const fallback = () => { const r = document.createRange(); r.selectNodeContents(shareEl); const s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = "Markiert: Strg+C"; };
+    try { navigator.clipboard.writeText(text).then(done, fallback); } catch (err) { fallback(); }
+  });
+})();
+</script>
+</body>
+</html>

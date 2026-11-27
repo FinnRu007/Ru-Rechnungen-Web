@@ -34,6 +34,11 @@ vereine/werkzeuge.js               Interaktive Werkzeuge der Vereinsseite: KI-Ch
                                    Vorher-Nachher-Regler, Praxistest. Läuft nur im Browser
 vereine/arena-daten.js             Praxistest: Aufgaben und unveränderte Antworten der
                                    KI-Modelle. Neue Modelle und Aufgaben hier eintragen
+games/index.html                   Spieleseite (ru-services.de/games/): eigenständig, ohne
+                                   Links zur Firmenseite, noindex, nur lokale Schriften
+games/games.js                     Liste der Spiele. Neues Spiel: Ordner unter games/ und
+                                   hier einen Eintrag ergänzen
+games/rexi-will-fliegen/           Spiel „Rexi will fliegen“ (eine HTML-Datei, Canvas, Web Audio)
 impressum.html                     Impressum (§ 5 DDG)
 datenschutz.html                   Datenschutzerklärung (DSGVO)
 404.html                           Fehlerseite
