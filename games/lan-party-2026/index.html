@@ -73,6 +73,7 @@
   .pn.done{background:var(--c);color:#06101a;box-shadow:0 0 28px color-mix(in srgb,var(--c) 45%,transparent)}
   .pn.done .nm,.pn.done .st{color:#06101a}
   .pn.fast::after{content:"⚡ schneller";font-size:11px;font-weight:900;background:#06101a;color:#fde68a;border-radius:99px;padding:2px 9px;margin-top:3px}
+  .pn.lost{opacity:.5}
   .pn.pop{animation:pop .7s cubic-bezier(.2,1.4,.3,1)}
   @keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
   /* Verbindung zwischen den Spielen */
@@ -199,7 +200,10 @@
   var $ = function(id){ return document.getElementById(id); };
   var pad = function(n){ return (n<10?"0":"")+n; };
   var clock = function(ts){ var d=new Date(ts); return pad(d.getHours())+":"+pad(d.getMinutes()); };
-  function dur(ms){ if(ms==null) return "–"; var s=Math.round(ms/1000), h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return h? h+":"+pad(m)+":"+pad(x) : m+":"+pad(x); }
+  function dur(ms){ if(ms==null) return "–"; if(ms<0) return "−"+dur(-ms); var s=Math.round(ms/1000), h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return h? h+":"+pad(m)+":"+pad(x) : m+":"+pad(x); }
+  var BONUS = (C.duelBonusMinutes||10)*60000;
+  function stageById(id){ return STAGES.filter(function(s){return s.id===id;})[0]; }
+  var lastStatus = null;
   function teamById(id){ return TEAMS.filter(function(t){return t.id===id;})[0]; }
 
   /* ---------- Speicher: Firebase REST oder lokal ---------- */
@@ -217,6 +221,15 @@
     if(!FB){ localStorage.setItem("lan2026", JSON.stringify(state)); return; }
     lastJson = null;
     fetch(FB+"/lan2026/"+path.join("/")+".json",{method:"PUT",body:JSON.stringify(val===null ? null : {".sv":"timestamp"})})
+      .then(function(r){ if(!r.ok) throw 0; }).catch(function(){ setLive(false,"Speichern fehlgeschlagen"); load(); });
+  }
+  function putDuel(id, winner){
+    state.duel = state.duel || {};
+    if(winner===null) delete state.duel[id]; else state.duel[id] = {winner:winner, ts:Date.now()};
+    render();
+    if(!FB){ localStorage.setItem("lan2026", JSON.stringify(state)); return; }
+    lastJson = null;
+    fetch(FB+"/lan2026/duel/"+id+".json",{method:"PUT",body:JSON.stringify(winner===null ? null : {winner:winner, ts:{".sv":"timestamp"}})})
       .then(function(r){ if(!r.ok) throw 0; }).catch(function(){ setLive(false,"Speichern fehlgeschlagen"); load(); });
   }
   function connect(){
@@ -240,7 +253,11 @@
   $("mC").onclick = closeM; $("mO").onclick = function(){ var f=cb; closeM(); if(f) f(); };
 
   /* ---------- Berechnungen ---------- */
-  function done(team, id){ return state[team] && state[team][id]; }
+  function done(team, id){
+    var st = stageById(id);
+    if(st && st.type==="duel"){ var d = state.duel && state.duel[id]; return d ? d.ts : undefined; }
+    return state[team] && state[team][id];
+  }
   function count(team){ return STAGES.filter(function(s){return done(team,s.id);}).length; }
   function finishTs(team){ return Math.max.apply(null, STAGES.map(function(s){return done(team,s.id)||0;})); }
   function lastTs(team){ var m = state.start||0; STAGES.forEach(function(s){ var t=done(team,s.id); if(t>m) m=t; }); return m; }
@@ -251,12 +268,22 @@
     arr.forEach(function(e){ out[e.id] = prev!==null ? Math.max(0, e.ts-prev) : null; prev = e.ts; });
     return out;
   }
-  function finished(){ return TEAMS.filter(function(t){return count(t.id)===N;}).sort(function(a,b){return finishTs(a.id)-finishTs(b.id);}); }
+  function bonus(team){ var b=0, d=state.duel||{}; Object.keys(d).forEach(function(k){ if(d[k] && d[k].winner===team) b+=BONUS; }); return b; }
+  function adjFin(team){ return finishTs(team)-bonus(team); }
+  function finished(){ return TEAMS.filter(function(t){return count(t.id)===N;}).sort(function(a,b){return adjFin(a.id)-adjFin(b.id);}); }
+  // Wertung: Zielzeit minus Bonus. Liegt ein Team im Ziel, kann das andere mit Bonus noch gewinnen (Frist).
+  function standing(){
+    var f = finished(); if(!f.length) return {fin:f};
+    if(f.length===TEAMS.length) return {fin:f, winner:f[0]};
+    var a = f[0], b = TEAMS.filter(function(x){return x.id!==a.id;})[0], dl = adjFin(a.id)+bonus(b.id);
+    if(Date.now()>dl) return {fin:f, winner:a};
+    return {fin:f, leader:a, other:b, deadline:dl};
+  }
 
   /* ---------- Darstellung ---------- */
   function render(){
     var D = {}; TEAMS.forEach(function(t){ D[t.id] = durs(t.id); });
-    var fin = finished();
+    var S = standing(), fin = S.fin;
 
     // Start-Bereich
     $("startbox").innerHTML = state.start ? "" : '<button class="start" id="startBtn">▶ LAN-Party starten</button>';
@@ -275,11 +302,14 @@
 
     // Sieger-Banner
     var w = $("winner");
-    if(fin.length){
-      var tot = state.start ? " in "+dur(finishTs(fin[0].id)-state.start) : "";
-      w.style.display="block"; w.style.color = fin[0].color;
-      w.innerHTML = "🏆 "+fin[0].name+" gewinnt die LAN-Party"+tot+'<div style="font-size:13px;color:var(--mut);font-weight:600;margin-top:4px">'+
-        (fin[1] ? fin[1].name+" im Ziel um "+clock(finishTs(fin[1].id)) : "Das andere Team kämpft noch")+'</div><button class="btn" id="replay">🎆 Siegerehrung nochmal</button>';
+    if(S.winner){
+      var win = S.winner, tot = state.start ? " in "+dur(adjFin(win.id)-state.start) : "", bn = bonus(win.id) ? " (mit "+dur(bonus(win.id))+" Bonus)" : "";
+      w.style.display="block"; w.style.color = win.color;
+      w.innerHTML = "🏆 "+win.name+" gewinnt die LAN-Party"+tot+bn+'<div style="font-size:13px;color:var(--mut);font-weight:600;margin-top:4px">'+
+        (S.fin[1] ? S.fin[1].name+" im Ziel um "+clock(finishTs(S.fin[1].id)) : "Das andere Team war nicht mehr schnell genug")+'</div><button class="btn" id="replay">🎆 Siegerehrung nochmal</button>';
+    } else if(S.leader){
+      w.style.display="block"; w.style.color = S.leader.color;
+      w.innerHTML = "🏁 "+S.leader.name+" ist im Ziel!"+'<div style="font-size:14px;color:var(--txt);font-weight:600;margin-top:6px">'+S.other.name+" kann mit "+dur(bonus(S.other.id))+" Bonus noch gewinnen. Frist: <b>"+new Date(S.deadline).toLocaleTimeString("de-DE")+'</b> (noch <b data-dl>–</b>)</div>';
     } else w.style.display="none";
 
     // Zeitstrahl
@@ -290,7 +320,7 @@
     });
     if(inCut) out += '</div>';
     out += '<div class="final"><div class="box"><div class="big">🏆</div><div class="ttl">Sieg</div><div class="sub">'+
-           (fin.length ? fin[0].name+" hat gewonnen" : "Wer zuerst alle Hürden schafft, gewinnt")+'</div></div></div>';
+           (S.winner ? S.winner.name+" hat gewonnen" : "Wer zuerst alle Hürden schafft, gewinnt")+'</div></div></div>';
     $("tl").innerHTML = out;
 
     $("sum").innerHTML = summary(D);
@@ -308,16 +338,31 @@
     }
     prevDone = now;
 
-    // Siegesfeier einmal pro Gerät
-    if(fin.length){
-      var key = fin[0].id+"|"+finishTs(fin[0].id);
-      if(localStorage.getItem("lan_cel")!==key){ localStorage.setItem("lan_cel", key); celebrate(fin[0]); }
-      else if(fin[1]){ var k2="lan_t2|"+fin[1].id+"|"+finishTs(fin[1].id); if(localStorage.getItem("lan_t2")!==k2){ localStorage.setItem("lan_t2",k2); toast(fin[1].name+" ist auch im Ziel! 🏁"); } }
-    }
+    checkCelebrate(S);
     tick();
   }
 
-  function panel(t, s, side, D){
+  function checkCelebrate(S){
+    if(S.winner){
+      var key = S.winner.id+"|"+finishTs(S.winner.id);
+      if(localStorage.getItem("lan_cel")!==key){ localStorage.setItem("lan_cel", key); celebrate(S.winner); }
+      else if(S.fin[1]){ var k2="lan_t2|"+S.fin[1].id+"|"+finishTs(S.fin[1].id); if(localStorage.getItem("lan_t2")!==k2){ localStorage.setItem("lan_t2",k2); toast(S.fin[1].name+" ist auch im Ziel! 🏁"); } }
+    } else if(S.leader){
+      var k = "lan_lead|"+S.leader.id+"|"+finishTs(S.leader.id);
+      if(localStorage.getItem("lan_lead")!==k){ localStorage.setItem("lan_lead",k); toast(S.leader.name+" ist im Ziel! "+S.other.name+" kann mit dem Bonus noch gewinnen."); }
+    }
+  }
+
+  function panelDuel(t, s, side){
+    var ds = state.duel && state.duel[s.id], won = ds && ds.winner===t.id, lost = ds && !won, inner;
+    if(!ds) inner = '<span class="nm">'+t.name+'</span><span class="st">'+t.name+' gewinnt?</span><span class="st" style="font-size:11px">tippen = Sieger</span>';
+    else if(won) inner = '<span class="nm">🏆 '+t.name+'</span><span class="du">Sieger</span><span class="at">+'+dur(BONUS)+' Vorsprung</span>';
+    else inner = '<span class="nm">'+t.name+'</span><span class="st">verloren</span>';
+    return '<button class="pn '+side+(won?" done":"")+(lost?" lost":"")+'" style="--c:'+t.color+'" data-team="'+t.id+'" data-stage="'+s.id+'">'+inner+'</button>';
+  }
+  function panel(t, s, side, D){ return s.type==="duel" ? panelDuel(t, s, side) : panelNormal(t, s, side, D); }
+
+  function panelNormal(t, s, side, D){
     var ts = done(t.id, s.id), d = D[t.id][s.id], other = TEAMS.filter(function(x){return x.id!==t.id;})[0], od = D[other.id][s.id];
     var fast = ts && d!=null && od!=null && od-d >= 1000;
     return '<button class="pn '+side+(ts?" done":"")+(fast?" fast":"")+'" style="--c:'+t.color+'" data-team="'+t.id+'" data-stage="'+s.id+'">'+
@@ -326,7 +371,14 @@
       '</button>';
   }
 
-  function gap(s, D){
+  function gapDuel(s, D){
+    var ds = state.duel && state.duel[s.id]; if(!ds) return '<div class="gap"></div>';
+    var t = teamById(ds.winner), d = D[TEAMS[0].id][s.id];
+    return '<div class="gap"><span class="chip">⚔️ <b style="color:'+t.color+'">'+t.name+'</b> gewinnt'+(d!=null?' · Runde dauerte <b>'+dur(d)+'</b>':'')+' · <span class="w">⚡ '+dur(BONUS)+' Vorsprung</span></span></div>';
+  }
+  function gap(s, D){ return s.type==="duel" ? gapDuel(s, D) : gapNormal(s, D); }
+
+  function gapNormal(s, D){
     var a = TEAMS[0], b = TEAMS[1], da = D[a.id][s.id], db = D[b.id][s.id], ha = !!done(a.id,s.id), hb = !!done(b.id,s.id);
     if(!ha && !hb) return '<div class="gap"></div>';
     var txt = '<span style="color:'+a.color+'">'+a.name+' <b>'+(ha?dur(da):"läuft")+'</b></span><span style="color:'+b.color+'">'+b.name+' <b>'+(hb?dur(db):"läuft")+'</b></span>';
@@ -351,16 +403,24 @@
     var a = TEAMS[0], b = TEAMS[1], h = '<table><tr><th>Hürde</th><th style="color:'+a.color+'">'+a.name+'</th><th style="color:'+b.color+'">'+b.name+'</th></tr>';
     STAGES.forEach(function(s){
       var da = D[a.id][s.id], db = D[b.id][s.id], fa = da!=null && db!=null && db-da>=1000, fb = da!=null && db!=null && da-db>=1000;
-      h += '<tr><td>'+s.title+'</td><td class="'+(fa?"fast":"")+'">'+(fa?"⚡ ":"")+(done(a.id,s.id)?dur(da):"–")+'</td><td class="'+(fb?"fast":"")+'">'+(fb?"⚡ ":"")+(done(b.id,s.id)?dur(db):"–")+'</td></tr>';
+      h += '<tr><td>'+s.title+'</td><td class="'+(fa?"fast":"")+'">'+(fa?"⚡ ":"")+(done(a.id,s.id)?dur(da)+(s.type==="duel"&&state.duel[s.id].winner===a.id?" 🏆":""):"–")+'</td><td class="'+(fb?"fast":"")+'">'+(fb?"⚡ ":"")+(done(b.id,s.id)?dur(db)+(s.type==="duel"&&state.duel[s.id].winner===b.id?" 🏆":""):"–")+'</td></tr>';
     });
-    var ta = count(a.id)===N && state.start ? finishTs(a.id)-state.start : null, tb = count(b.id)===N && state.start ? finishTs(b.id)-state.start : null;
-    h += '<tr class="tot"><td>Gesamtzeit</td><td class="'+(ta!=null&&tb!=null&&ta<tb?"fast":"")+'">'+dur(ta)+'</td><td class="'+(ta!=null&&tb!=null&&tb<ta?"fast":"")+'">'+dur(tb)+'</td></tr></table>';
+    var ra = count(a.id)===N && state.start ? finishTs(a.id)-state.start : null, rb = count(b.id)===N && state.start ? finishTs(b.id)-state.start : null;
+    var ba = bonus(a.id), bb = bonus(b.id), wa = ra!=null ? ra-ba : null, wb = rb!=null ? rb-bb : null;
+    var wfa = wa!=null && wb!=null && wa<wb ? "fast" : "", wfb = wa!=null && wb!=null && wb<wa ? "fast" : "";
+    h += '<tr><td>Gesamtzeit (echt)</td><td>'+dur(ra)+'</td><td>'+dur(rb)+'</td></tr>'+
+         '<tr><td>Bonus</td><td>'+(ba?"−"+dur(ba):"–")+'</td><td>'+(bb?"−"+dur(bb):"–")+'</td></tr>'+
+         '<tr class="tot"><td>Wertung</td><td class="'+wfa+'">'+dur(wa)+'</td><td class="'+wfb+'">'+dur(wb)+'</td></tr></table>';
     return h;
   }
 
   /* laufende Uhren (jede Sekunde) */
   function tick(){
-    var now = Date.now(), fin = finished();
+    var now = Date.now(), fin = finished(), S = standing();
+    var st = S.winner ? "w:"+S.winner.id : (S.leader ? "p:"+S.leader.id : "n");
+    if(lastStatus!==null && st!==lastStatus){ lastStatus = st; render(); return; }
+    lastStatus = st;
+    var dl = document.querySelector("[data-dl]"); if(dl && S.deadline) dl.textContent = dur(Math.max(0, S.deadline-now));
     var cl = $("clock");
     if(state.start){
       var end = fin.length===TEAMS.length ? Math.max.apply(null, fin.map(function(t){return finishTs(t.id);})) : now;
@@ -369,7 +429,7 @@
     TEAMS.forEach(function(t){
       var el = document.querySelector('[data-tt="'+t.id+'"]'); if(!el) return;
       if(!state.start) el.innerHTML = "Startzeit fehlt";
-      else if(count(t.id)===N) el.innerHTML = "Im Ziel nach <b>"+dur(finishTs(t.id)-state.start)+"</b> 🏁";
+      else if(count(t.id)===N) el.innerHTML = "Im Ziel nach <b>"+dur(finishTs(t.id)-state.start)+"</b>"+(bonus(t.id)?" · Wertung <b>"+dur(adjFin(t.id)-state.start)+"</b>":"")+" 🏁";
       else el.innerHTML = "Seit letzter Hürde: <b>"+dur(now-lastTs(t.id))+"</b>";
     });
   }
@@ -378,13 +438,18 @@
   /* ---------- Bedienung ---------- */
   $("tl").addEventListener("click", function(e){
     var b = e.target.closest("button.pn"); if(!b) return;
-    var team=b.dataset.team, stage=b.dataset.stage;
+    var team=b.dataset.team, stage=b.dataset.stage, st=stageById(stage);
+    if(st && st.type==="duel"){
+      if(state.duel && state.duel[stage]) ask("Ergebnis zurücksetzen?", st.title+": Sieger wieder offen.", function(){ putDuel(stage, null); });
+      else ask(teamById(team).name+" hat gewonnen?", st.title+": "+teamById(team).name+" bekommt "+dur(BONUS)+" Vorsprung.", function(){ putDuel(stage, team); });
+      return;
+    }
     if(done(team,stage)) ask("Rückgängig machen?", teamById(team).name+": Hürde wieder öffnen.", function(){ put([team,stage], null); });
     else put([team,stage], 1);
   });
   document.addEventListener("click", function(e){
     if(e.target.id==="startBtn") put(["start"], 1);
-    if(e.target.id==="replay") celebrate(finished()[0]);
+    if(e.target.id==="replay") celebrate(standing().winner);
   });
   $("resetStart").onclick = function(){ ask("Startzeit zurücksetzen?", "Die Zeiten pro Hürde beziehen sich danach nicht mehr auf den Start.", function(){ put(["start"], null); }); };
   $("celClose").onclick = function(){ FX.stopShow(); $("cel").classList.remove("open"); };
@@ -397,7 +462,7 @@
     if(!team) return;
     var cel = $("cel"); cel.style.setProperty("--c", team.color);
     $("celName").textContent = team.name.toUpperCase();
-    $("celTime").textContent = state.start ? "Gesamtzeit "+dur(finishTs(team.id)-state.start) : "";
+    $("celTime").textContent = state.start ? "Wertung "+dur(adjFin(team.id)-state.start)+(bonus(team.id) ? " (mit "+dur(bonus(team.id))+" Bonus)" : "") : "";
     cel.classList.remove("open"); void cel.offsetWidth; cel.classList.add("open");
     FX.show(team.color);
   }
