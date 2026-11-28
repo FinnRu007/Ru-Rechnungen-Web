@@ -31,4 +31,15 @@ const GAMES = [
     steuerung: "Tastatur · Leertaste und Pfeiltasten",
     cover: "cover.jpg",
   },
+  {
+    name: "LAN-Party 28.11.2026",
+    ordner: "lan-party-2026",
+    status: "Aktiv",
+    genre: "Live-Turnier",
+    beschreibung:
+      "Zwei Teams, ein Zeitstrahl voller Minigames. Wer zuerst alle Hürden schafft, gewinnt. " +
+      "Der Stand wird live für alle angezeigt.",
+    steuerung: "Handy oder Browser · Hürden per Tipp abhaken",
+    cover: "assets/lol.png",
+  },
 ];
