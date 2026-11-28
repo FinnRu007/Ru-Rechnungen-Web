@@ -124,7 +124,7 @@
     if(ts===null) delete state[team][stage]; else state[team][stage] = ts;
     render();
     if(!FB){ localStorage.setItem("lan2026", JSON.stringify(state)); return; }
-    fetch(FB+"/lan2026/"+team+"/"+stage+".json",{method:"PUT",body:JSON.stringify(ts)})
+    fetch(FB+"/lan2026/"+team+"/"+stage+".json",{method:"PUT",body:JSON.stringify(ts===null ? null : {".sv":"timestamp"})})
       .then(function(r){ if(!r.ok) throw 0; }).catch(function(){ setLive(false,"Speichern fehlgeschlagen"); load(); });
   }
   function connect(){
@@ -137,6 +137,8 @@
       es.onerror = function(){ setLive(false,"verbinde neu …"); };
     }catch(e){}
     setInterval(load, 8000); // Sicherheitsnetz, falls Stream hängt
+    document.addEventListener("visibilitychange", function(){ if(!document.hidden) load(); });
+    window.addEventListener("online", load);
   }
 
   /* ---------- PIN-Dialog ---------- */
