@@ -2,7 +2,7 @@
 window.LAN_CONFIG = {
   // Firebase Realtime Database URL, z.B. "https://mein-projekt-default-rtdb.europe-west1.firebasedatabase.app"
   // Leer lassen = Demo-Modus (Stand nur lokal im Browser, kein Live-Sync zwischen Geräten)
-  firebaseUrl: "",
+  firebaseUrl: "https://lan-party-21b98-default-rtdb.europe-west1.firebasedatabase.app",
 
   // PINs zum Abhaken. Leer ("") = kein Schutz für diese Gruppe.
   // admin darf beide Teams bedienen.
