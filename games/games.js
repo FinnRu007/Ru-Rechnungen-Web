@@ -26,8 +26,9 @@ const GAMES = [
     beschreibung:
       "Rexi ist ein kleiner T-Rex mit kurzen Ärmchen, der unbedingt fliegen will. " +
       "Von der Rampe rutschen, durch zwölf Gebiete gleiten, Bernstein sammeln und in " +
-      "Omas Werkstatt aufrüsten. Dazu Aufträge, 12 Herausforderungen mit Sternen, " +
-      "Hüte und Farben für Rexi, über 130 Ziele, 30 Fossilien und zwei Kapitel Geschichte.",
+      "Omas Werkstatt aufrüsten. Sechs Planeten, ein frecher Rivale namens Dr. Düster, " +
+      "24 Herausforderungen, Tagesaufgaben, ein Freundebuch, Hüte und Farben für Rexi " +
+      "und über 150 Ziele.",
     steuerung: "Tastatur · Leertaste und Pfeiltasten",
     cover: "cover.jpg",
   },
