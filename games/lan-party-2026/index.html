@@ -63,6 +63,7 @@
   .go:hover{background:#1e3a8a90}
   .pn{appearance:none;font:inherit;color:var(--txt);text-align:center;cursor:pointer;border-radius:20px;padding:14px 10px;border:2px solid var(--c);background:rgba(10,14,28,.55);
       display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;min-height:112px;transition:transform .15s,background .3s,box-shadow .3s}
+  .locked .pn{cursor:default}.locked .pn:hover{transform:none;box-shadow:none}
   .pn:hover{transform:translateY(-2px);box-shadow:0 6px 24px color-mix(in srgb,var(--c) 35%,transparent)}
   .pn:active{transform:scale(.97)}
   .pn.l{grid-column:1;grid-row:1}.pn.r{grid-column:3;grid-row:1}
@@ -150,7 +151,7 @@
 </head>
 <body>
 <canvas id="fx"></canvas>
-<div class="wrap">
+<div class="wrap" id="wrap">
   <header>
     <div class="brand">RU-Services-Games</div>
     <h1>LAN-Party 28.11.2026</h1>
@@ -170,7 +171,7 @@
   <section class="sumbox"><h2>⏱ Zeiten im Vergleich</h2><div id="sum"></div></section>
 
   <footer>
-    Zum Abhaken auf das Feld des Teams tippen. Die Zeit pro Hürde zählt ab der vorherigen Hürde (die erste ab Start).<br>
+    Die Zeit pro Hürde zählt ab der vorherigen Hürde (die erste ab Start).<br>
     <a id="resetStart">Startzeit zurücksetzen</a>
   </footer>
 </div>
@@ -204,6 +205,7 @@
   var BONUS = (C.duelBonusMinutes||10)*60000;
   function stageById(id){ return STAGES.filter(function(s){return s.id===id;})[0]; }
   var lastStatus = null;
+  var LOCKED = !!C.locked; if(LOCKED) document.getElementById("wrap").classList.add("locked");
   function teamById(id){ return TEAMS.filter(function(t){return t.id===id;})[0]; }
 
   /* ---------- Speicher: Firebase REST oder lokal ---------- */
@@ -286,8 +288,8 @@
     var S = standing(), fin = S.fin;
 
     // Start-Bereich
-    $("startbox").innerHTML = state.start ? "" : '<button class="start" id="startBtn">▶ LAN-Party starten</button>';
-    $("resetStart").style.display = state.start ? "inline" : "none";
+    $("startbox").innerHTML = LOCKED ? '<div class="clock" style="display:inline-block">🏁 LAN-Party beendet · Endergebnis</div>' : state.start ? "" : '<button class="start" id="startBtn">▶ LAN-Party starten</button>';
+    $("resetStart").style.display = (state.start && !LOCKED) ? "inline" : "none";
 
     // Rennen
     var h = "";
@@ -437,7 +439,7 @@
 
   /* ---------- Bedienung ---------- */
   $("tl").addEventListener("click", function(e){
-    var b = e.target.closest("button.pn"); if(!b) return;
+    var b = e.target.closest("button.pn"); if(!b || LOCKED) return;
     var team=b.dataset.team, stage=b.dataset.stage, st=stageById(stage);
     if(st && st.type==="duel"){
       if(state.duel && state.duel[stage]) ask("Ergebnis zurücksetzen?", st.title+": Sieger wieder offen.", function(){ putDuel(stage, null); });
@@ -448,10 +450,10 @@
     else put([team,stage], 1);
   });
   document.addEventListener("click", function(e){
-    if(e.target.id==="startBtn") put(["start"], 1);
+    if(e.target.id==="startBtn" && !LOCKED) put(["start"], 1);
     if(e.target.id==="replay") celebrate(standing().winner);
   });
-  $("resetStart").onclick = function(){ ask("Startzeit zurücksetzen?", "Die Zeiten pro Hürde beziehen sich danach nicht mehr auf den Start.", function(){ put(["start"], null); }); };
+  $("resetStart").onclick = function(){ if(LOCKED) return; ask("Startzeit zurücksetzen?", "Die Zeiten pro Hürde beziehen sich danach nicht mehr auf den Start.", function(){ put(["start"], null); }); };
   $("celClose").onclick = function(){ FX.stopShow(); $("cel").classList.remove("open"); };
   $("celZeiten").onclick = function(){ FX.stopShow(); $("cel").classList.remove("open"); document.querySelector(".sumbox").scrollIntoView({behavior:"smooth"}); };
 

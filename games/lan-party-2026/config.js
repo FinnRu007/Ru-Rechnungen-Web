@@ -6,6 +6,9 @@ window.LAN_CONFIG = {
   // Zeitbonus in Minuten für den Sieger eines Duells (Call of Duty)
   duelBonusMinutes: 10,
 
+  // true = LAN-Party beendet: nichts mehr abhakbar, Ergebnis nur noch Ansicht
+  locked: true,
+
   teams: [
     { id: "team1", name: "Team 1", color: "#22d3ee" },
     { id: "team2", name: "Team 2", color: "#f472b6" }
