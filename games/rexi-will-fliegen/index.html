@@ -151,6 +151,25 @@ textarea{width:100%;box-sizing:border-box;min-height:70px;font-family:ui-monospa
 #touch button{width:68px;height:68px;border-radius:50%;border:3px solid var(--ink);background:rgba(255,246,227,.85);font-family:var(--display);font-weight:700;font-size:14px;color:var(--ink);touch-action:none}
 #touch button.boost{background:rgba(240,160,48,.9);width:84px;height:84px}
 
+/* Aufträge, Herausforderungen */
+.orders{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:13px}
+.ord-h{font-family:var(--display);font-size:15px}
+.ord{display:flex;gap:8px;align-items:center}
+.ord canvas{width:36px;height:36px;border-radius:50%;border:2px solid var(--ink);flex:none}
+.ord span{flex:1;min-width:0;font-weight:700;line-height:1.3}
+.ord small{display:block;color:var(--muted);font-size:11px}
+.ord em{font-style:normal;font-weight:800;color:var(--amber-d);white-space:nowrap}
+.chal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.chal{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.chal.done{border-color:var(--leaf);background:#ecf8e6}
+.chal.locked{opacity:.6}
+.chal-top{display:flex;align-items:center;gap:8px}
+.chal-top b{font-family:var(--display);font-weight:600;font-size:16px}
+.chal-no{flex:none;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:13px}
+.chal-stars{margin-left:auto;color:#e0a020;font-size:18px;letter-spacing:1px;white-space:nowrap}
+.chal p{font-size:13px;color:#4b4538}
+.chal small{color:var(--muted);font-weight:700;font-size:12px}
+.chal .btn{font-size:15px;padding:8px 12px;margin-top:auto}
 @media (max-width:820px){
   .shop-main{grid-template-columns:minmax(0,1fr)}
   .tip{margin-left:0}
@@ -197,6 +216,7 @@ textarea{width:100%;box-sizing:border-box;min-height:70px;font-family:ui-monospa
         <dl class="stats" id="s-stats"></dl>
         <div class="mission" id="s-mission"></div>
         <button class="btn big green" id="b-fly">Losfliegen!</button>
+        <div class="orders" id="s-orders"></div>
       </aside>
       <div class="shop-cats">
         <div class="tabs" id="s-tabs" role="tablist"></div>
@@ -206,6 +226,7 @@ textarea{width:100%;box-sizing:border-box;min-height:70px;font-family:ui-monospa
     </div>
     <div class="shop-foot">
       <button class="btn ghost" data-go="goals">Ziele <span id="s-goalcount"></span></button>
+      <button class="btn ghost" data-go="chal">Herausforderungen <span id="s-chalcount"></span></button>
       <button class="btn ghost" data-go="fossils">Fossilien <span id="s-fossilcount"></span></button>
       <button class="btn ghost" data-go="stats">Statistik</button>
       <button class="btn ghost" data-go="options">Optionen</button>
@@ -220,6 +241,7 @@ textarea{width:100%;box-sizing:border-box;min-height:70px;font-family:ui-monospa
     <table class="res-table"><tbody id="r-body"></tbody></table>
     <div class="res-list" id="r-list"></div>
     <button class="btn big green" id="b-res">Weiter</button>
+    <button class="btn ghost" id="b-res2" hidden>Zur Übersicht</button>
   </div>
 </section>
 
@@ -235,6 +257,14 @@ textarea{width:100%;box-sizing:border-box;min-height:70px;font-family:ui-monospa
     <div class="listhead"><h2>Fossilienbuch</h2><span class="chip" id="f-count"></span><button class="btn ghost" data-back>Zurück</button></div>
     <p class="note">Fossilien schweben irgendwo in der Luft. Ein Hinweis verrät dir ungefähr, wie weit und wie hoch du suchen musst. Das Fossil-Radar aus der Werkstatt zeigt dir den Weg.</p>
     <div class="fossil-grid" id="f-body"></div>
+  </div>
+</section>
+
+<section id="scr-chal" class="screen dim" hidden>
+  <div class="panel listpanel">
+    <div class="listhead"><h2>Herausforderungen</h2><span class="chip" id="c-count"></span><button class="btn ghost" data-back>Zurück</button></div>
+    <p class="note">Jede Herausforderung hat eine feste Ausrüstung. Für jeden neuen Stern gibt es Bernstein. Mit einem Stern schaltest du die nächste frei.</p>
+    <div class="chal-grid" id="c-body"></div>
   </div>
 </section>
 
@@ -302,9 +332,11 @@ textarea{width:100%;box-sizing:border-box;min-height:70px;font-family:ui-monospa
 'use strict';
 /* ================= Helfer ================= */
 const TAU=Math.PI*2, G=9.81, SPACE=10000;
-const AIR={df:0.006,dexp:0.5,vs:300,vw:120};window.__rexiAIR=AIR;
+const AIR={df:0.006,dexp:0.15,vs:300,vw:120};window.__rexiAIR=AIR;
 /* Spielgefühl: speed = Spieltempo, turn = Lenkstärke, ground = Bodenreibung, bounce = Abprallkraft */
-const TUNE={grav:1.5,thrust:1.25,speed:1.8,turn:1.6,ground:2.2,bounce:0.75,lift:1.1,steer:1.2,steerCost:1.0,steerMin:25};window.__rexiTUNE=TUNE;
+const TUNE={grav:1.5,thrust:1.25,speed:1.8,turn:1.6,ground:2.2,bounce:0.75,lift:1.3};window.__rexiTUNE=TUNE;
+/* Gleiter: clmax = größter Auftrieb, stall = Winkel des Strömungsabrisses, trim = Ruhelage der Nase über der Flugbahn, drop = wie schnell die Nase beim Abriss wegkippt */
+const GLIDE={clmax:1.25,stall:0.33,trim:0.1,drop:5};window.__rexiGLIDE=GLIDE;
 const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
 const lerp=(a,b,t)=>a+(b-a)*t;
 const $=id=>document.getElementById(id);
@@ -349,7 +381,8 @@ const CATS=[
   {n:'Stoffgleiter',d:'Gestreiftes Segeltuch. Trägt richtig gut.',p:2600,lift:.0038,turn:2.5},
   {n:'Carbonflügel',d:'Leicht, steif und superschnell.',p:5200,lift:.0044,turn:2.7},
   {n:'Düsenflügel',d:'Metallflügel mit kleinen Steuerdüsen.',p:10000,lift:.0050,turn:2.9},
-  {n:'Flugsaurier-Schwingen',d:'Die besten Flügel der Urzeit. Pia ist neidisch.',p:18000,lift:.0058,turn:3.2}]},
+  {n:'Flugsaurier-Schwingen',d:'Die besten Flügel der Urzeit. Pia ist neidisch.',p:18000,lift:.0058,turn:3.2},
+  {n:'Sternenflügel',d:'Aus fünf Sternensplittern gebaut. Sie gleiten fast von allein.',p:0,lift:.0068,turn:3.4,req:'shards'}]},
  {id:'rakete',n:'Rakete',d:'Halte die Leertaste gedrückt, um zu zünden. Die Rakete schiebt in die Richtung, in die Rexis Nase zeigt.',tiers:[
   {n:'Keine Rakete',d:'Noch kein Antrieb. Nur Mut!',p:0,thrust:0,fuel:0},
   {n:'Feuerwerkskörper',d:'Aus Omas Schuppen. Zischt kurz und laut.',p:120,thrust:14,fuel:1.6},
@@ -396,7 +429,11 @@ const BIOMES=[
  {id:'ozean',n:'Urozean',from:5000,start:5000,ground:'#1e5f8c',top:'#3ea8d8',far:'#94bdd3',mid:'#5d93b4',surf:'water',mu:3,props:['wave','wave','islet','plesio','wave']},
  {id:'eis',n:'Eiswüste',from:6800,start:6800,ground:'#9fc3dc',top:'#f0f8ff',far:'#cddfee',mid:'#a8c5dc',surf:'ice',mu:.3,props:['icespike','snowmound','icespike']},
  {id:'kristall',n:'Kristallberge',from:8600,start:8600,ground:'#3e2c58',top:'#8462ad',far:'#a08bc8',mid:'#5f468a',surf:'rock',mu:.9,props:['crystal','crystal','rock','glowshroom']},
- {id:'gold',n:'Goldene Ebene',from:11000,start:11000,ground:'#7d5c1c',top:'#f3cd52',far:'#ead594',mid:'#c9a53c',surf:'grass',mu:1,props:['goldtree','fern','bush']}
+ {id:'gold',n:'Goldene Ebene',from:11000,start:11000,ground:'#7d5c1c',top:'#f3cd52',far:'#ead594',mid:'#c9a53c',surf:'grass',mu:1,props:['goldtree','fern','bush']},
+ {id:'pilz',n:'Riesenpilzwald',from:14000,start:14000,ground:'#4a3a5a',top:'#7fc06a',far:'#b49ad0',mid:'#7a5aa0',surf:'grass',mu:1,props:['giantshroom','fern','glowshroom','giantshroom']},
+ {id:'bernstein',n:'Bernsteinküste',from:17500,start:17500,ground:'#8a5a1a',top:'#f0b048',far:'#f2c88a',mid:'#d09040',surf:'sand',mu:1.2,props:['amberrock','palm','amberrock','bones']},
+ {id:'regenbogen',n:'Regenbogental',from:21500,start:21500,ground:'#3f6a3a',top:'#8ee07a',far:'#f0b0d0',mid:'#9ad0f0',surf:'grass',mu:1,props:['rainbowflower','bush','rainbowflower','goldtree']},
+ {id:'weltrand',n:'Weltrand',from:26000,start:26000,ground:'#2a3550',top:'#a0b8e0',far:'#5a6a9a',mid:'#3a4a7a',surf:'rock',mu:.9,props:['pillar','crystal','pillar','rock']}
 ];
 function biomeIndex(x){let i=0;for(let k=1;k<BIOMES.length;k++){if(x>=BIOMES[k].from)i=k;}return i;}
 function biomeAt(x){return BIOMES[biomeIndex(x)];}
@@ -408,14 +445,15 @@ const FOSSILS=[
  ['Triceratops-Horn','tooth',1850,40],['Urvogel-Feder','feather',900,320],['Stegosaurus-Platte','plate',2550,80],['Riesenmuschel','shell',3050,22],
  ['Sauropoden-Knochen','bone',1500,650],['Ginkgoblatt','leaf',4100,150],['Flugsaurier-Schädel','skull',3200,1100],['Nautilus','spiral',5600,12],
  ['Haizahn','tooth',6400,40],['Eis-Käfer','amber',7400,220],['Wirbelknochen','bone',8250,500],['Kristallschnecke','spiral',9300,320],
- ['Mondgestein','rock',1200,4000],['Sternenstaub','star',2000,7000],['Meteoritensplitter','rock',2600,9400],['Das Ur-Ei','egg',11600,90]
+ ['Mondgestein','rock',1200,4000],['Sternenstaub','star',2000,7000],['Meteoritensplitter','rock',2600,9400],['Das Ur-Ei','egg',11600,90],
+ ['Riesenpilz-Spore','spiral',14800,60],['Bernstein-Mücke','amber',18200,30],['Regenbogenschuppe','shell',22400,140],['Weltrand-Stein','rock',26500,40],['Sternenfeder','feather',12500,5200],['Mondmuschel','shell',7000,9000]
 ].map((a,i)=>({id:i,n:a[0],t:a[1],x:a[2],y:a[3]}));
 
 /* Ziele */
 const GOALS=[];
 function goal(id,cat,n,d,r,f,post){GOALS.push({id,cat,n,d,r:Math.round(r),f,post:!!post});}
 function sgoal(id,cat,n,d,r,sv){GOALS.push({id,cat,n,d,r:Math.round(r),sv});}
-[50,100,200,350,500,750,1000,1500,2000,3000,4000,5000,6500,8000,10000,12000,15000,20000].forEach(d=>goal('w'+d,'Weite',fmt(d)+' m weit','Fliege in einem Flug '+fmt(d)+' m weit.',15+d*0.7,f=>f.dist>=d));
+[50,100,200,350,500,750,1000,1500,2000,3000,4000,5000,6500,8000,10000,12000,15000,20000,25000,30000].forEach(d=>goal('w'+d,'Weite',fmt(d)+' m weit','Fliege in einem Flug '+fmt(d)+' m weit.',15+d*0.7,f=>f.dist>=d));
 [20,50,100,200,350,500,800,1200,2000,3000,4500,6000,8000,10000].forEach(h=>goal('h'+h,'Höhe',fmt(h)+' m hoch','Erreiche '+fmt(h)+' m Höhe.',15+h*0.8,f=>f.maxH>=h));
 [60,100,150,200,300,400,600,800,1000,1500,2000].forEach(k=>goal('v'+k,'Tempo',fmt(k)+' km/h','Erreiche '+fmt(k)+' km/h.',15+k*1.1,f=>f.maxSpeed*3.6>=k));
 [5,10,20,30,45,60,90,120,180].forEach(t=>goal('t'+t,'Flugzeit',t+' Sekunden','Bleib '+t+' Sekunden lang unterwegs.',10+t*6,f=>f.time>=t));
@@ -439,11 +477,22 @@ goal('th5','Kunststücke','Thermikjäger','Nutze 5 Aufwinde in einem Flug.',500,
 goal('slow','Kunststücke','Bruchlandung','Schaffe einen Flug mit weniger als 10 m Weite.',30,f=>f.dist<10,true);
 BIOMES.slice(1).forEach(b=>goal('bio_'+b.id,'Entdecker',b.n,'Flieg bis ins Gebiet '+b.n+' ('+fmt(b.from)+' m).',150+b.from*0.4,f=>f.dist>=b.from));
 [1,5,10,25,50,100].forEach(n=>sgoal('fl'+n,'Ausdauer',n===1?'Erster Flug':n+' Flüge',n===1?'Absolviere deinen ersten Flug.':'Absolviere '+n+' Flüge.',n===1?30:n*12,s=>s.stats.flights>=n));
-[1,5,10,15,20,24].forEach(n=>sgoal('fo'+n,'Fossilien',n===24?'Alle Fossilien':n+(n===1?' Fossil':' Fossilien'),n===24?'Finde alle 24 Fossilien.':'Finde '+n+(n===1?' Fossil.':' Fossilien.'),n*90+(n===24?3000:0),s=>Object.keys(s.fossils).length>=n));
+[1,5,10,15,20,25,30].forEach(n=>sgoal('fo'+n,'Fossilien',n===30?'Alle Fossilien':n+(n===1?' Fossil':' Fossilien'),n===30?'Finde alle 30 Fossilien.':'Finde '+n+(n===1?' Fossil.':' Fossilien.'),n*90+(n===30?4000:0),s=>Object.keys(s.fossils).length>=n));
 CATS.forEach(c=>sgoal('max_'+c.id,'Werkstatt','Bestes '+c.n+'-Teil','Kaufe die letzte Stufe: '+c.tiers[c.tiers.length-1].n+'.',800,s=>s.owned[c.id]>=c.tiers.length-1));
 sgoal('allgad','Werkstatt','Tüftler','Kaufe alle Extras.',1500,s=>GADGETS.every(g=>s.gadgets[g.id]));
 sgoal('rich1','Werkstatt','Sparschwein','Hab 5.000 Bernstein auf einmal.',300,s=>s.amber>=5000);
 sgoal('rich2','Werkstatt','Bernstein-Baron','Hab 25.000 Bernstein auf einmal.',1500,s=>s.amber>=25000);
+[1,10,25,50,100].forEach(n=>sgoal('mi'+n,'Aufträge',n===1?'Erster Auftrag':n+' Aufträge',n===1?'Erledige einen Auftrag.':'Erledige '+n+' Aufträge.',n===1?50:n*40,s=>(s.stats.missions||0)>=n));
+[3,12,24,36].forEach(n=>sgoal('cs'+n,'Herausforderungen',n+' Sterne',n===36?'Hol alle 36 Sterne.':'Sammle '+n+' Sterne in den Herausforderungen.',n*80,s=>totalStarsS(s)>=n));
+sgoal('wc1','Garderobe','Neuer Look','Kauf eine neue Farbe für Rexi.',100,s=>Object.keys(s.wardrobe.colors).length>=2);
+sgoal('wh1','Garderobe','Hut ab!','Kauf einen Hut.',100,s=>Object.keys(s.wardrobe.hats).length>=2);
+sgoal('wall','Garderobe','Modeprofi','Kauf alle Farben und Hüte.',3000,s=>Object.keys(s.wardrobe.colors).length>=COLORS.length&&Object.keys(s.wardrobe.hats).length>=HATS.length);
+[1,5].forEach(n=>sgoal('sh'+n,'Kapitel 2',n===1?'Sternensplitter':'Alle Sternensplitter',n===1?'Finde einen Sternensplitter.':'Finde alle fünf Sternensplitter.',n===1?500:5000,s=>Object.keys(s.shards).length>=n));
+goal('night','Kunststücke','Nachtflieger','Flieg in der Nacht 500 m weit.',300,f=>f.tod===3&&f.dist>=500);
+goal('shroom3','Kunststücke','Pilzspringer','Spring in einem Flug 3-mal von Sprungpilzen ab.',400,f=>f.shrooms>=3);
+goal('wind3','Kunststücke','Windreiter','Flieg in einem Flug durch 3 Rückenwind-Bänder.',400,f=>f.winds>=3);
+goal('gold1','Kunststücke','Goldjäger','Fang einen goldenen Flugsaurier.',300,f=>f.golds>=1);
+goal('stall','Kunststücke','Strömungsabriss','Zieh so steil hoch, dass die Strömung abreißt.',50,f=>f.stalledOnce);
 const GOAL_CATS=[...new Set(GOALS.map(g=>g.cat))];
 
 /* Geschichte */
@@ -464,17 +513,26 @@ const STORY=[
  {id:'eis',c:s=>s.records.dist>=6800,l:[['rexi','Brrr! Eis und Schnee! Hier rutscht man ewig weiter.']]},
  {id:'ende',c:s=>s.records.height>=SPACE,end:true,l:[['stego','Rexi! Es hat geklappt! Der Meteor ist in tausend Sternschnuppen zerplatzt!'],['pia','Du bist höher geflogen als jeder Flugsaurier vor dir. Du bist der beste Flieger der Welt!'],['oma','Ich bin so stolz auf dich, mein kleiner Rexi.'],['rexi','Und das mit meinen kurzen Ärmchen!'],['oma','Jetzt ruh dich aus. Und dann: Es gibt noch Fossilien zu finden und ferne Länder zu entdecken...']]},
  {id:'kristall',c:s=>s.records.dist>=8600,l:[['pia','Die Kristallberge! Hier haben meine Urgroßeltern gewohnt!']]},
- {id:'gold',c:s=>s.records.dist>=11000,l:[['rexi','Alles glänzt hier golden. Ist das das Ende der Welt?'],['stego','Oder der Anfang einer neuen. Wer weiß das schon?']]}
+ {id:'gold',c:s=>s.records.dist>=11000,l:[['rexi','Alles glänzt hier golden. Ist das das Ende der Welt?'],['stego','Oder der Anfang einer neuen. Wer weiß das schon?']]},
+ {id:'pilz',c:s=>s.records.dist>=14000,l:[['rexi','Die Pilze hier sind ja größer als Bäume!'],['oma','Der Riesenpilzwald! Davon hat mir meine Oma schon erzählt.']]},
+ {id:'bernstein',c:s=>s.records.dist>=17500,l:[['pia','Rexi, der ganze Strand ist aus Bernstein!'],['rexi','Da wird Oma staunen!']]},
+ {id:'regenbogen',c:s=>s.records.dist>=21500,l:[['rexi','Hier fangen alle Regenbögen an!'],['stego','Faszinierend. Das muss ich sofort aufschreiben.']]},
+ {id:'weltrand',c:s=>s.records.dist>=26000,l:[['rexi','Hier hört die Welt einfach auf! Dahinter sind nur noch Wolken und Sterne.'],['pia','Du bist am Weltrand, Rexi. So weit ist noch keiner geflogen.'],['oma','Komm trotzdem pünktlich zum Abendessen!']]},
+ {id:'k2',c:s=>s.finished&&s.seen.ende,l:[['stego','Rexi, schau dir das an! Der Meteor hat etwas zurückgelassen.'],['stego','Fünf Sternensplitter sind über die Welt verstreut. Manche ganz hoch oben, manche ganz weit weg.'],['pia','Ich habe einen über dem Urozean glitzern sehen!'],['stego','Bring mir alle fünf. Daraus baue ich dir die Sternenflügel, die besten Flügel, die es je gab.'],['rexi','Kapitel zwei! Los geht\'s!']]},
+ {id:'k2a',c:s=>Object.keys(s.shards).length>=1,l:[['rexi','Ein Sternensplitter! Er ist ganz warm und summt leise.'],['stego','Wunderbar! Noch vier. Ein Pfeil zeigt dir beim Fliegen, wo der nächste liegt.']]},
+ {id:'k2c',c:s=>Object.keys(s.shards).length>=3,l:[['oma','Schon drei Splitter! Mein Enkel, der Sternensammler.']]},
+ {id:'k2end',c:s=>Object.keys(s.shards).length>=5,l:[['stego','Alle fünf! Gib sie mir schnell...'],['stego','Fertig! Die Sternenflügel liegen in Omas Werkstatt. Sie gleiten fast von allein.'],['pia','Jetzt fliegst du wirklich besser als ich. Aber nur ein bisschen!'],['oma','Ich bin so stolz auf dich. Und jetzt ab, der Himmel wartet!']]}
 ];
-const TIPS=['Halte die Nase leicht über der Flugrichtung, dann trägt dich der Gleiter am weitesten.','Triffst du flach auf den Boden, prallst du ab und fliegst weiter.','Zünde die Rakete schräg nach oben, nicht gerade nach vorn.','Ringe geben dir einen Geschwindigkeitsschub.','In Aufwinden wirst du nach oben getragen. Du erkennst sie an den hellen Pfeilen.','Flach übers Wasser? Dann hüpfst du wie ein Stein.','Auf Eis rutschst du besonders weit.','Oben ist die Luft dünn. Dort bremst sie weniger, trägt aber auch schlechter.','Ziele bringen extra Bernstein. Schau in die Zielliste!','Im Fossilienbuch stehen Hinweise, wo die Fossilien liegen.','Kanister in der Luft füllen deinen Treibstoff auf.','Rekorde gelten pro Flug. Probier verschiedene Wege aus!'];
+const TIPS=['Zieh nicht zu steil hoch: Sonst reißt die Strömung ab und Rexi kippt nach vorn.','Im Sturzflug wirst du schnell. Zieh danach sanft hoch, um Höhe zu gewinnen.','Rote Sprungpilze am Boden schleudern dich wieder in die Luft.','Helle Pfeil-Bänder am Himmel sind Rückenwind und machen dich schneller.','Ein goldener Flugsaurier bringt viel Bernstein.','Oma, Pia und Stego haben immer drei Aufträge für dich.','In den Herausforderungen gibt es für jeden neuen Stern Bernstein.','Lass die Tasten los, dann gleitet Rexi ruhig von selbst.','Triffst du flach auf den Boden, prallst du ab und fliegst weiter.','Zünde die Rakete schräg nach oben, nicht gerade nach vorn.','Ringe geben dir einen Geschwindigkeitsschub.','In Aufwinden wirst du nach oben getragen. Du erkennst sie an den hellen Pfeilen.','Flach übers Wasser? Dann hüpfst du wie ein Stein.','Auf Eis rutschst du besonders weit.','Oben ist die Luft dünn. Dort bremst sie weniger, trägt aber auch schlechter.','Ziele bringen extra Bernstein. Schau in die Zielliste!','Im Fossilienbuch stehen Hinweise, wo die Fossilien liegen.','Kanister in der Luft füllen deinen Treibstoff auf.','Rekorde gelten pro Flug. Probier verschiedene Wege aus!'];
 
 /* ================= Spielstand ================= */
 const SAVE_KEY='rexi-will-fliegen-v1';
-function freshSave(){const o={},e={};CATS.forEach(c=>{o[c.id]=0;e[c.id]=0;});return{v:1,amber:0,day:1,owned:o,equip:e,gadgets:{},gadOn:{},goals:{},fossils:{},records:{dist:0,height:0,speed:0,time:0,amber:0},stats:{flights:0,dist:0,amberEarned:0,bounces:0,rings:0,time:0},biomes:{},seen:{},finished:false,sound:true,music:true,musicVol:0.5,started:false};}
+function freshSave(){const o={},e={};CATS.forEach(c=>{o[c.id]=0;e[c.id]=0;});return{v:1,amber:0,day:1,owned:o,equip:e,gadgets:{},gadOn:{},goals:{},fossils:{},records:{dist:0,height:0,speed:0,time:0,amber:0},stats:{flights:0,dist:0,amberEarned:0,bounces:0,rings:0,time:0,missions:0},biomes:{},seen:{},missions:[],wardrobe:{colors:{gruen:true},hats:{none:true},color:'gruen',hat:'none'},chal:{},shards:{},finished:false,sound:true,music:true,musicVol:0.5,started:false};}
 let save=freshSave();
 function normalize(s){const f=freshSave();if(!s||typeof s!=='object')return f;
  const out=Object.assign(f,s);['owned','equip','records','stats'].forEach(k=>{out[k]=Object.assign(freshSave()[k],s[k]||{});});
- ['gadgets','gadOn','goals','fossils','biomes','seen'].forEach(k=>{if(!out[k]||typeof out[k]!=='object')out[k]={};});
+ ['gadgets','gadOn','goals','fossils','biomes','seen','chal','shards'].forEach(k=>{if(!out[k]||typeof out[k]!=='object')out[k]={};});
+ if(!out.wardrobe||typeof out.wardrobe!=='object')out.wardrobe=f.wardrobe;['colors','hats'].forEach(k=>{if(!out.wardrobe[k]||typeof out.wardrobe[k]!=='object')out.wardrobe[k]={};});out.wardrobe.colors.gruen=true;out.wardrobe.hats.none=true;if(!out.wardrobe.color)out.wardrobe.color='gruen';if(!out.wardrobe.hat)out.wardrobe.hat='none';if(!Array.isArray(out.missions))out.missions=[];
  CATS.forEach(c=>{out.owned[c.id]=clamp(out.owned[c.id]|0,0,c.tiers.length-1);out.equip[c.id]=clamp(out.equip[c.id]|0,0,out.owned[c.id]);});
  out.amber=Math.max(0,Math.floor(+out.amber||0));return out;}
 function load(){try{const raw=localStorage.getItem(SAVE_KEY);if(raw)save=normalize(JSON.parse(raw));}catch(e){}}
@@ -547,12 +605,12 @@ function wx2sx(x){return (x-cam.x)*cam.z+W*0.35;}
 function wy2sy(y){return H*0.5-(y-cam.y)*cam.z;}
 
 /* ================= Ausrüstung & Werte ================= */
-function getStats(eq){eq=eq||save.equip;const r=CAT.rampe.tiers[eq.rampe],s=CAT.schlitten.tiers[eq.schlitten],g=CAT.gleiter.tiers[eq.gleiter],k=CAT.rakete.tiers[eq.rakete],t=CAT.tank.tiers[eq.tank],a=CAT.aero.tiers[eq.aero];
- return{rampH:r.h,rampKick:r.kick||0,eff:s.eff,mu:s.mu,sledBoost:s.boost,bounce:s.bounce,lift:g.lift,turn:g.turn,thrust:k.thrust,fuel:k.fuel*t.mult,drag:a.drag,
-  magnet:gadOn('magnet'),beutel:gadOn('beutel'),hupf:gadOn('hupf'),nach:gadOn('nach'),ballon:gadOn('ballon'),radar:gadOn('radar'),feder:gadOn('feder'),kompass:gadOn('kompass')};}
+function getStats(eq,gad){eq=eq||save.equip;const go=gad?(id=>gad.indexOf(id)>=0):gadOn;const r=CAT.rampe.tiers[eq.rampe],s=CAT.schlitten.tiers[eq.schlitten],g=CAT.gleiter.tiers[eq.gleiter],k=CAT.rakete.tiers[eq.rakete],t=CAT.tank.tiers[eq.tank],a=CAT.aero.tiers[eq.aero];
+ return{rampH:r.h,rampKick:r.kick||0,eff:s.eff,mu:s.mu,sledBoost:s.boost,bounce:s.bounce,lift:g.lift,turn:g.turn,ar:[1,2,2.5,3,4,5,6,7,8,9.5][eq.gleiter],stab:1.4+eq.gleiter*0.15,thrust:k.thrust,fuel:k.fuel*t.mult,drag:a.drag,
+  magnet:go('magnet'),beutel:go('beutel'),hupf:go('hupf'),nach:go('nach'),ballon:go('ballon'),radar:go('radar'),feder:go('feder'),kompass:go('kompass')};}
 function exitHeight(h){return 3+h*0.08;}
 function launchSpeed(st){return Math.sqrt(2*G*(st.rampH-exitHeight(st.rampH)+1.5)*st.eff)+st.sledBoost+st.rampKick;}
-function bestLD(st){let best=0;for(let a=0.02;a<0.8;a+=0.01){const l=Math.sin(2*a)*st.lift,d=st.drag+0.0035*Math.sin(a)**2;best=Math.max(best,l/d);}return best;}
+function bestLD(st){let best=0;const S=st.lift*TUNE.lift;for(let a=0.01;a<=GLIDE.stall;a+=0.005){const CL=GLIDE.clmax*Math.sin(a/GLIDE.stall*Math.PI/2);const l=S*CL,d=st.drag+AIR.df*Math.sin(a)**2+S*CL*CL/(Math.PI*st.ar*0.8);best=Math.max(best,l/d);}return best;}
 function statLine(cid,t){const x=CAT[cid].tiers[t];switch(cid){
  case 'rampe':return 'Höhe '+x.h+' m'+(x.kick?' · Schwung +'+fmt(x.kick*3.6)+' km/h':'');
  case 'schlitten':return 'Rutschigkeit '+Math.round(x.eff*100)+' %'+(x.boost?' · Schub +'+x.boost:'');
@@ -576,13 +634,13 @@ function rampPoint(p,s){s=clamp(s,0,p.len);let lo=0,hi=p.ls.length-1;while(hi-lo
 let mode='menu',flight=null,paused=false;
 let items=[],parts=[],toasts=[];
 let menuScene=null;
-function newFlight(){const st=getStats();const path=buildRamp(st.rampH);const p0=rampPoint(path,0);
- return{st,path,phase:'ready',t:0,launchT:0,x:p0.x,y:p0.y,vx:0,vy:0,ang:p0.a,prevAng:p0.a,s:0,rv:0,rampExtra:0,fuel:st.fuel,maxFuel:st.fuel,
+function newFlight(chal){const st=chal?getStats(Object.assign({rampe:0,schlitten:0,gleiter:0,rakete:0,tank:0,aero:0},chal.eq),chal.gad||[]):getStats();const path=buildRamp(st.rampH);const p0=rampPoint(path,0);
+ return{st,path,phase:'ready',tod:chal?1:pickTod(),chal:chal||null,winds:0,shrooms:0,golds:0,shroomHit:-1,shroomT:0,shower:!chal&&Math.random()<0.18,mDone:[],shardsFound:[],stalled:false,stalledOnce:false,mT:0,t:0,launchT:0,x:p0.x,y:p0.y,vx:0,vy:0,ang:p0.a,prevAng:p0.a,s:0,rv:0,rampExtra:0,fuel:st.fuel,maxFuel:st.fuel,
   dist:0,maxH:0,maxSpeed:0,time:0,amber:0,bounces:0,rings:0,thermals:0,skips:0,slide:0,iceSlide:0,rot:0,usedRocket:false,belly:false,backwards:false,
   ground:false,stopT:0,ended:false,afterUsed:false,balloonT:0,balloonUsed:false,goalsHit:[],fossilsFound:[],space:false,spawnX:15,cells:new Set(),goalT:0,boosting:false,
   flash:0,banner:null,acc:0,shake:0,lastBiome:0};}
 
-function startFlight(){hideAll();mode='flight';paused=false;flight=newFlight();items=[];parts=[];
+function startFlight(chal){hideAll();mode='flight';paused=false;items=[];parts=[];flight=newFlight(chal);if(chal&&chal.course)buildCourse(flight);
  resetInput();showTouch(true);save.started=true;persist();}
 function resetInput(){input.up=input.down=input.boost=false;}
 
@@ -596,11 +654,13 @@ function spawnCells(f){const z=cam.z;const x0=Math.floor((cam.x-W*0.35/z-40)/CEL
 function fillCell(f,x,y){const r=Math.random;const space=y>7000;const v=amberValue(x);const zk=clamp(cam.z/4,0.3,1);
  if(r()<(space?0.1:0.17)*zk){const n=3+(r()*3|0);const x0=x+r()*(CELL_M-14),y0=Math.max(3,y+r()*CELL_M),arc=r()<0.5;for(let i=0;i<n;i++)items.push({t:'amber',x:x0+i*4.5,y:y0+(arc?Math.sin(i/(n-1||1)*Math.PI)*5:0),v});}
  if(r()<0.012)items.push({t:'big',x:x+r()*CELL_M,y:Math.max(5,y+r()*CELL_M),v:12+Math.floor(Math.max(0,x)/150)});
- if(r()<0.022*(0.5+zk*0.5))items.push({t:'ring',x:x+r()*CELL_M,y:Math.max(9,y+r()*CELL_M)});
- if(f.st.thrust>0&&r()<0.0035)items.push({t:'fuel',x:x+r()*CELL_M,y:Math.max(4,y+r()*CELL_M)});}
+ if(!(f.chal&&f.chal.course)&&r()<0.022*(0.5+zk*0.5))items.push({t:'ring',x:x+r()*CELL_M,y:Math.max(9,y+r()*CELL_M)});
+ if(f.st.thrust>0&&r()<0.0035)items.push({t:'fuel',x:x+r()*CELL_M,y:Math.max(4,y+r()*CELL_M)});
+ if(r()<0.008)items.push({t:'wind',x,y:Math.max(15,y+r()*CELL_M),w:120+r()*80,h:26,ph:r()*10,hit:false});
+ if(r()<0.0012&&y<5000)items.push({t:'gold',x,y:Math.max(20,y+r()*CELL_M),bx:x,by:Math.max(20,y+r()*CELL_M),ph:r()*10});}
 function spawnChunk(f,x){const r=Math.random;const baseY=Math.max(4,f.y+f.vy*1.2);const spread=clamp(18+f.y*0.25,18,500);
  const space=f.y>7000;
- if(!space&&r()<0.028&&f.y<4000){const top=Math.max(80,baseY+120+r()*200);items.push({t:'thermal',x:x+r()*20,y0:0,y1:top,w:26,hit:false,ph:r()*10});}}
+ if(!space&&r()<(f.chal&&f.chal.thermals?0.14:0.028)&&f.y<4000){const top=Math.max(80,baseY+120+r()*200);items.push({t:'thermal',x:x+r()*20,y0:0,y1:top,w:26,hit:false,ph:r()*10});}}
 
 function emit(x,y,vx,vy,life,col,size,type){parts.push({x,y,vx,vy,life,max:life,col,size,type:type||0});if(parts.length>700)parts.splice(0,parts.length-700);}
 function burst(x,y,n,cols,spd,life,size){for(let i=0;i<n;i++){const a=Math.random()*TAU,s=spd*(0.3+Math.random());emit(x,y,Math.cos(a)*s,Math.sin(a)*s,life*(0.5+Math.random()*0.7),cols[i%cols.length],size*(0.6+Math.random()*0.8));}}
@@ -616,7 +676,7 @@ function updateFlight(f,dt){
   const base=Math.sqrt(Math.max(9,2*G*(f.path.Hr-p.y+1.5)*st.eff));
   f.rv=base+(st.sledBoost+st.rampKick)*clamp((f.s/f.path.len-0.4)/0.6,0,1)+f.rampExtra;
   f.s+=f.rv*dt;f.maxSpeed=Math.max(f.maxSpeed,f.rv);
-  if(f.s>=f.path.len){const a=f.path.exitA;f.x=0;f.y=f.path.exitH;f.vx=f.rv*Math.cos(a);f.vy=f.rv*Math.sin(a);f.ang=a;f.prevAng=a;f.phase='air';f.launchT=f.t;sfx('whoosh');
+  if(f.s>=f.path.len){const a=f.path.exitA;f.x=0;f.y=f.path.exitH;f.vx=f.rv*Math.cos(a);f.vy=f.rv*Math.sin(a);f.ang=a;f.prevAng=a;f.phase='air';f.launchT=f.t;sfx('whoosh');if(f.shower)f.banner={text:'Sternschnuppen-Regen!',sub:'Fang die Sternschnuppen ein',t:3};
    if(st.sledBoost>0)burst(0,f.y,14,['#ffd36a','#ff8a3a'],10,0.5,5);}
   else{f.x=p.x;f.y=p.y;f.ang=p.a;f.vx=f.rv*Math.cos(p.a);f.vy=f.rv*Math.sin(p.a);}
   return;}
@@ -624,32 +684,34 @@ function updateFlight(f,dt){
  f.time=f.t-f.launchT;
  const turn=(input.up?1:0)-(input.down?1:0);
  let v=Math.hypot(f.vx,f.vy)||1e-4;const va=Math.atan2(f.vy,f.vx);
- if(turn!==0)f.ang+=turn*st.turn*TUNE.turn*dt;
- else if(f.ground)f.ang+=wrapA(0-f.ang)*6*dt;
- else if(v>6)f.ang+=wrapA(va-f.ang)*0.3*dt;
- const dA=wrapA(f.ang-f.prevAng);if(!f.ground)f.rot+=dA;f.prevAng=f.ang;f.ang=wrapA(f.ang);
  const rho=Math.exp(-Math.max(0,f.y)/7000);
+ // Gleiter-Steuerung: Die Nase stellt sich von selbst leicht über die Flugbahn (Trimm).
+ // Tasten verändern den Anstellwinkel; zu steil = Strömungsabriss, die Nase kippt weg.
+ if(turn!==0)f.ang+=turn*st.turn*TUNE.turn*dt;
+ if(f.ground){if(turn===0)f.ang+=wrapA(0-f.ang)*6*dt;}
+ else if(v>4){const stab=st.stab*clamp(v/30,0.2,1.6)*Math.sqrt(rho)*(turn!==0?0.3:1);f.ang+=wrapA(va+GLIDE.trim-f.ang)*stab*dt;
+  const a0=wrapA(f.ang-va);if(a0>GLIDE.stall&&a0<Math.PI/2){f.ang-=(a0-GLIDE.stall)*GLIDE.drop*dt;f.stalled=true;f.stalledOnce=true;}else f.stalled=false;}
+ const dA=wrapA(f.ang-f.prevAng);if(!f.ground)f.rot+=dA;f.prevAng=f.ang;f.ang=wrapA(f.ang);
  const alpha=wrapA(f.ang-va),sa=Math.sin(alpha),q=rho*v*v,qd=Math.pow(rho,AIR.dexp)*v*v;
- let CL=Math.sin(2*alpha);if(Math.abs(alpha)>Math.PI/2)CL*=0.3;
+ const aa=Math.abs(alpha);let CL=aa<=GLIDE.stall?GLIDE.clmax*Math.sin(aa/GLIDE.stall*Math.PI/2):GLIDE.clmax*Math.max(0.2,1-(aa-GLIDE.stall)*2.4);
+ if(aa>Math.PI/2)CL*=0.3;CL*=Math.sign(alpha);
  const sonic=v>AIR.vs?1+Math.pow((v-AIR.vs)/AIR.vw,2):1;
- const lift=q*st.lift*TUNE.lift*CL,drag=qd*(st.drag*sonic+AIR.df*sa*sa);
+ const S=st.lift*TUNE.lift;
+ const lift=q*S*CL,drag=qd*(st.drag*sonic+AIR.df*sa*sa)+q*S*CL*CL/(Math.PI*st.ar*0.8);
  let ax=(-f.vx/v)*drag+(-f.vy/v)*lift, ay=(-f.vy/v)*drag+(f.vx/v)*lift-G*TUNE.grav;
  f.boosting=false;
  if(input.boost&&f.fuel>0&&st.thrust>0){ax+=Math.cos(f.ang)*st.thrust*TUNE.thrust;ay+=Math.sin(f.ang)*st.thrust*TUNE.thrust;f.fuel=Math.max(0,f.fuel-dt);f.boosting=true;f.usedRocket=true;}
  if(f.balloonT>0){ay+=14;f.balloonT-=dt;ax-=f.vx*0.25;}
- for(let i=0;i<items.length;i++){const it=items[i];if(it.t!=='thermal')continue;if(Math.abs(f.x-it.x)<it.w*0.5&&f.y>it.y0&&f.y<it.y1){ay+=17;if(!it.hit){it.hit=true;f.thermals++;sfx('ring');}}}
+ for(let i=0;i<items.length;i++){const it=items[i];if(it.t==='wind'){if(f.x>it.x&&f.x<it.x+it.w&&Math.abs(f.y-it.y)<it.h*0.5){ax+=26;if(!it.hit){it.hit=true;f.winds++;sfx('ring');}}continue;}if(it.t!=='thermal')continue;if(Math.abs(f.x-it.x)<it.w*0.5&&f.y>it.y0&&f.y<it.y1){ay+=17;if(!it.hit){it.hit=true;f.thermals++;sfx('ring');}}}
  f.vx+=ax*dt;f.vy+=ay*dt;
- // Nasensteuerung: Die Flugrichtung dreht sich zur Nase hin (kostet etwas Tempo)
- if(!f.ground){const vn=Math.hypot(f.vx,f.vy);if(vn>3){const diff=clamp(wrapA(f.ang-Math.atan2(f.vy,f.vx)),-0.9,0.9);
-  const k=TUNE.steer*(0.35+st.lift*120)*clamp((vn-TUNE.steerMin)/35,0,1)*Math.sqrt(rho);const rot=diff*k*dt;const cr=Math.cos(rot),sr=Math.sin(rot);
-  const nx=f.vx*cr-f.vy*sr,ny=f.vx*sr+f.vy*cr;const keep=1-Math.abs(rot)*TUNE.steerCost;f.vx=nx*keep;f.vy=ny*keep;}}
  v=Math.hypot(f.vx,f.vy);if(v>1500){f.vx*=1500/v;f.vy*=1500/v;}
  f.x+=f.vx*dt;f.y+=f.vy*dt;
  const bio=biomeAt(f.x);
  if(f.y<=0){
   if(!f.ground){const vIn=-f.vy,hv=Math.abs(f.vx),ia=Math.atan2(vIn,hv);
-   if(vIn>25)f.belly=true;f.shake=Math.min(1,vIn/40);
-   if(bio.surf==='water'){
+   const shr=shroomAt(f.x);if(vIn>25&&!shr)f.belly=true;f.shake=Math.min(1,vIn/40);
+   if(shr&&vIn>1){shroomBounce(f,shr,vIn);}
+   else if(bio.surf==='water'){
     if(ia<0.25&&hv>18){f.vy=vIn*0.55;f.vx*=0.86;f.y=0;f.skips++;splash(f.x,6);sfx('splash');}
     else{f.y=0;f.vy=0;f.vx*=0.3;f.ground=true;splash(f.x,18);sfx('splash');}
    }else{const maxA=st.hupf?0.95:0.62;
@@ -658,13 +720,14 @@ function updateFlight(f,dt){
    }
   }else{f.y=0;if(f.vy<0)f.vy=0;}
  }else if(f.ground&&f.y>0.3){f.ground=false;}
+ if(f.ground&&Math.abs(f.vx)>5){const shr=shroomAt(f.x);if(shr&&f.shroomHit!==shr.k)shroomBounce(f,shr,6);}
  if(f.ground){const mu=st.mu*bio.mu*TUNE.ground+0.15,dec=mu*G*dt;if(Math.abs(f.vx)<=dec)f.vx=0;else f.vx-=Math.sign(f.vx)*dec;
   const dd=Math.abs(f.vx)*dt;f.slide+=dd;if(bio.surf==='ice')f.iceSlide+=dd;
   if(Math.abs(f.vx)>4&&Math.random()<0.3){if(bio.surf==='water')splash(f.x,1);else dust(f.x,bio,1);}}
  v=Math.hypot(f.vx,f.vy);
  f.dist=Math.max(f.dist,f.x);f.maxH=Math.max(f.maxH,f.y);f.maxSpeed=Math.max(f.maxSpeed,v);if(f.vx<-8&&!f.ground)f.backwards=true;
  collect(f);
- if(!f.space&&f.y>=SPACE&&!save.finished){f.space=true;f.flash=1;f.banner={text:'Der Meteor zerplatzt!',sub:'Tausend Sternschnuppen über dem Dino-Tal',t:4};sfx('boom');
+ if(!f.space&&f.y>=SPACE&&!save.finished&&!f.chal){f.space=true;f.flash=1;f.banner={text:'Der Meteor zerplatzt!',sub:'Tausend Sternschnuppen über dem Dino-Tal',t:4};sfx('boom');
   for(let i=0;i<120;i++){const a=Math.random()*TAU,s=40+Math.random()*160;emit(f.x+60,f.y+60,Math.cos(a)*s,Math.sin(a)*s,2+Math.random()*2,['#ffd36a','#ff8a3a','#fff3c4','#9fd8ff'][i%4],3+Math.random()*5,1);}}
  if(f.ground&&Math.abs(f.vx)<2.5&&!f.boosting&&f.balloonT<=0){f.stopT+=dt;f.vx*=Math.max(0,1-4*dt);}else f.stopT=0;
  if(f.ground&&bio.surf==='water'&&Math.abs(f.vx)<3)f.stopT+=dt;
@@ -674,14 +737,16 @@ function dust(x,bio,n){for(let i=0;i<n;i++)emit(x+(Math.random()-0.5)*2,0.3,(Mat
 function splash(x,n){for(let i=0;i<n;i++)emit(x+(Math.random()-0.5)*3,0.2,(Math.random()-0.4)*10,4+Math.random()*12,0.8+Math.random()*0.6,i%2?'#ffffff':'#9fd8ff',3+Math.random()*4);}
 
 function collect(f){const mag=f.st.magnet?30:0;const R=9;
- for(let i=items.length-1;i>=0;i--){const it=items[i];if(it.t==='thermal')continue;
+ for(let i=items.length-1;i>=0;i--){const it=items[i];if(it.t==='thermal'||it.t==='wind')continue;
   const dx=f.x-it.x,dy=f.y+0.8-it.y,d=Math.hypot(dx,dy);
-  if(mag&&d<mag&&d>0.1&&it.t!=='ring'){const pull=Math.min(d,(40+Math.hypot(f.vx,f.vy))*0.016);it.x+=dx/d*pull;it.y+=dy/d*pull;}
-  const rad=it.t==='ring'?8:R;
+  if(mag&&d<mag&&d>0.1&&it.t!=='ring'&&it.t!=='gold'){const pull=Math.min(d,(40+Math.hypot(f.vx,f.vy))*0.016);it.x+=dx/d*pull;it.y+=dy/d*pull;}
+  const rad=it.t==='ring'?8:it.t==='gold'?14:R;
   if(d<rad){
    if(it.t==='amber'||it.t==='big'){const val=it.v*(f.st.beutel?1.5:1);f.amber+=val;sfx(it.t==='big'?'big':'coin');burst(it.x,it.y,it.t==='big'?14:5,['#ffd36a','#f0a030'],8,0.4,3);items.splice(i,1);}
    else if(it.t==='fuel'){if(f.maxFuel>0)f.fuel=Math.min(f.maxFuel,f.fuel+f.maxFuel*0.2);sfx('fuel');burst(it.x,it.y,8,['#e0552d','#ffd36a'],8,0.4,3);items.splice(i,1);}
    else if(it.t==='ring'){const v=Math.hypot(f.vx,f.vy)||1;const nv=v+12;f.vx*=nv/v;f.vy*=nv/v;f.rings++;sfx('ring');burst(it.x,it.y,16,['#7ff0ff','#ffffff'],14,0.5,3);items.splice(i,1);}
+   else if(it.t==='gold'){const val=40+Math.floor(Math.max(0,it.x)/40);f.amber+=val;f.golds++;toast('Goldener Flugsaurier! +'+val+' Bernstein');sfx('big');burst(it.x,it.y,30,['#ffd34a','#fff3a0','#ffffff'],16,0.8,4);items.splice(i,1);}
+   else if(it.t==='sstar'){f.amber+=5*(f.st.beutel?1.5:1);sfx('coin');burst(it.x,it.y,8,['#fff3a0','#ffffff'],10,0.4,3);items.splice(i,1);}
   }}
  for(const fo of FOSSILS){if(save.fossils[fo.id]||f.fossilsFound.indexOf(fo.id)>=0)continue;const d=Math.hypot(f.x-fo.x,f.y-fo.y);
   if(d<14+(mag?14:0)){f.fossilsFound.push(fo.id);save.fossils[fo.id]=true;persist();sfx('fossil');toast('Fossil gefunden: '+fo.n+'!');burst(fo.x,fo.y,30,['#fff3c4','#f0a030','#ffffff'],16,0.9,4);}}
@@ -709,8 +774,8 @@ function frameFlight(f,dt){
  // Objekte erzeugen
  if(f.phase==='air'||f.phase==='ramp')spawnCells(f);
  if(f.phase==='air'){const ahead=f.x+W*0.75/cam.z+80;let guard=0;while(f.spawnX<ahead&&guard++<60){spawnChunk(f,f.spawnX);f.spawnX+=32;}
-  const minX=cam.x-W*0.35/cam.z-200,maxDY=H*0.5/cam.z+600;for(let i=items.length-1;i>=0;i--){const it=items[i];if(it.x<minX||(it.t!=='thermal'&&Math.abs(it.y-cam.y)>maxDY))items.splice(i,1);}
-  f.goalT-=dt;if(f.goalT<=0){f.goalT=0.25;checkGoals(f,false);}
+  const minX=cam.x-W*0.35/cam.z-200,maxDY=H*0.5/cam.z+600;for(let i=items.length-1;i>=0;i--){const it=items[i];if(it.x<minX||(it.t!=='thermal'&&!it.course&&Math.abs(it.y-cam.y)>maxDY))items.splice(i,1);}
+  f.goalT-=dt;if(f.goalT<=0&&!f.chal){f.goalT=0.25;checkGoals(f,false);}
   const bi=biomeIndex(f.x);if(bi>f.lastBiome){f.lastBiome=bi;if(bi>0&&!save.biomes[BIOMES[bi].id]){f.banner={text:BIOMES[bi].n,sub:'Neues Gebiet entdeckt!',t:3};}}
  }
  // Effekte
@@ -721,6 +786,7 @@ function frameFlight(f,dt){
  if(f.flash>0)f.flash=Math.max(0,f.flash-dt*0.6);
  if(f.shake>0)f.shake=Math.max(0,f.shake-dt*3);
  if(f.banner){f.banner.t-=dt;if(f.banner.t<=0)f.banner=null;}
+ extrasFrame(f,dt);
 }
 function updateParts(dt){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;if(p.life<=0){parts.splice(i,1);continue;}p.x+=p.vx*dt;p.y+=p.vy*dt;
  if(p.type===0){p.vy-=12*dt;}else if(p.type===3){p.vx*=0.98;p.vy+=1*dt;p.size+=dt*8;}else if(p.type===1){p.vx*=0.99;p.vy*=0.99;}}
@@ -732,11 +798,12 @@ function useBalloon(){const f=flight;if(!f||f.phase!=='air'||!f.st.ballon||f.bal
 /* ================= Flug beenden ================= */
 let lastResult=null;
 function endFlight(f){if(f.ended)return;f.ended=true;if(simMode)return;f.phase='done';rocketSound(false,0);showTouch(false);
+ if(f.chal){endChallenge(f);return;}
  checkGoals(f,true);
  const prev=Object.assign({},save.records);
  const r={dist:Math.max(0,f.dist),height:f.maxH,speed:f.maxSpeed,time:f.time,amber:Math.round(f.amber)};
- const pay={dist:Math.round(r.dist*0.6),height:Math.round(r.height*0.9),speed:Math.round(r.speed*0.7),time:Math.round(r.time*1.5),amber:r.amber,goals:f.goalsHit.reduce((a,g)=>a+g.r,0)};
- let sum=pay.dist+pay.height+pay.speed+pay.time+pay.amber+pay.goals;let bonus=0;if(f.st.feder){bonus=Math.round(sum*0.1);sum+=bonus;}
+ const pay={dist:Math.round(r.dist*0.6),height:Math.round(r.height*0.9),speed:Math.round(r.speed*0.7),time:Math.round(r.time*1.5),amber:r.amber,goals:f.goalsHit.reduce((a,g)=>a+g.r,0)};const md=finishMissions(f);pay.missions=md.reduce((a,m)=>a+m.r,0);
+ let sum=pay.dist+pay.height+pay.speed+pay.time+pay.amber+pay.goals+pay.missions;let bonus=0;if(f.st.feder){bonus=Math.round(sum*0.1);sum+=bonus;}
  f.goalsHit.forEach(g=>save.goals[g.id]=true);
  save.amber+=sum;save.stats.amberEarned+=sum;save.stats.dist+=r.dist;save.stats.bounces+=f.bounces;save.stats.rings+=f.rings;save.stats.time+=r.time;save.stats.flights++;
  save.records.dist=Math.max(save.records.dist,r.dist);save.records.height=Math.max(save.records.height,r.height);save.records.speed=Math.max(save.records.speed,r.speed);save.records.time=Math.max(save.records.time,r.time);save.records.amber=Math.max(save.records.amber,r.amber);
@@ -744,7 +811,7 @@ function endFlight(f){if(f.ended)return;f.ended=true;if(simMode)return;f.phase='
  save.day++;
  const sg=checkSaveGoals();
  persist();
- lastResult={r,pay,bonus,sum,prev,goals:f.goalsHit.concat(sg),fossils:f.fossilsFound.slice()};
+ lastResult={r,pay,bonus,sum,prev,goals:f.goalsHit.concat(sg),fossils:f.fossilsFound.slice(),missions:md,shards:f.shardsFound.slice()};
  setTimeout(()=>showResults(lastResult),700);}
 
 /* ================= Zeichnen: Welt ================= */
@@ -761,7 +828,7 @@ function drawSky(c,t,f){const topAlt=cam.y+(H*0.5)/cam.z,botAlt=cam.y-(H*0.5)/ca
  // Polarlicht
  if(cam.y>5500&&cam.y<10500){const k=Math.sin(clamp((cam.y-5500)/5000,0,1)*Math.PI)*0.35;c.save();c.globalAlpha=k;for(let j=0;j<3;j++){c.beginPath();for(let x=0;x<=W;x+=20){const y=H*(0.2+j*0.08)+Math.sin(x*0.006+t*0.4+j)*30;x===0?c.moveTo(x,y):c.lineTo(x,y);}c.lineWidth=26-j*6;c.strokeStyle=j===1?'#7affc1':'#5fd3ff';c.stroke();}c.restore();}
  // Sonne
- const sunA=clamp(1-(cam.y-6000)/6000,0.3,1);c.save();c.globalAlpha=sunA;const sg=c.createRadialGradient(W*0.13,H*0.17,10,W*0.13,H*0.17,110);sg.addColorStop(0,'rgba(255,248,210,1)');sg.addColorStop(0.3,'rgba(255,230,150,.9)');sg.addColorStop(1,'rgba(255,230,150,0)');c.fillStyle=sg;c.fillRect(W*0.13-110,H*0.17-110,220,220);c.restore();
+ const sunA=clamp(1-(cam.y-6000)/6000,0.3,1)*(curTod()===3?0:1);c.save();c.globalAlpha=sunA;const sg=c.createRadialGradient(W*0.13,H*0.17,10,W*0.13,H*0.17,110);sg.addColorStop(0,'rgba(255,248,210,1)');sg.addColorStop(0.3,'rgba(255,230,150,.9)');sg.addColorStop(1,'rgba(255,230,150,0)');c.fillStyle=sg;c.fillRect(W*0.13-110,H*0.17-110,220,220);c.restore();
  // Meteor
  if(save.seen.meteor&&!save.finished&&!(f&&f.space)){const prog=clamp(save.records.height/SPACE,0,1);let r=7+prog*22;if(f)r*=1+clamp(f.y/3500,0,2.5);const mx=W*0.8,my=H*0.14+(f?clamp(f.y/SPACE,0,1)*H*0.12:0);
   c.save();const mg=c.createRadialGradient(mx,my,r*0.4,mx,my,r*3);mg.addColorStop(0,'rgba(255,170,90,.55)');mg.addColorStop(1,'rgba(255,120,60,0)');c.fillStyle=mg;c.fillRect(mx-r*3,my-r*3,r*6,r*6);
@@ -849,15 +916,19 @@ function drawProp(c,type,sx,sy,s,r,t){if(sx<-200||sx>W+200)return;c.lineCap='rou
  case 'snowmound':{c.fillStyle='#ffffff';c.beginPath();c.ellipse(sx,sy,(2+r*2)*s,(0.7+r*0.5)*s,0,Math.PI,TAU);c.fill();break;}
  case 'crystal':{const h=(2+r*4)*s;const cols=['#b48cff','#7fe0ff','#ff8ce0'];c.fillStyle=cols[Math.floor(r*3)];c.globalAlpha=0.85;c.beginPath();c.moveTo(sx-h*0.2,sy);c.lineTo(sx-h*0.12,sy-h*0.8);c.lineTo(sx,sy-h);c.lineTo(sx+h*0.12,sy-h*0.8);c.lineTo(sx+h*0.2,sy);c.closePath();c.fill();c.globalAlpha=1;c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=1;c.stroke();break;}
  case 'glowshroom':{const h=(1+r)*s;c.fillStyle='#e6e0f5';c.fillRect(sx-0.12*s,sy-h,0.24*s,h);c.fillStyle='#62f0d0';c.beginPath();c.ellipse(sx,sy-h,0.7*s,0.4*s,0,Math.PI,TAU);c.fill();break;}
+ case 'giantshroom':{const h=(6+r*6)*s;const col=['#e0452d','#b48cff','#f0a030','#3fc0b0'][Math.floor(r*4)];c.fillStyle='#efe6d2';c.fillRect(sx-0.5*s,sy-h,1*s,h);c.fillStyle=col;c.beginPath();c.ellipse(sx,sy-h,h*0.38,h*0.2,0,Math.PI,TAU);c.closePath();c.fill();c.fillStyle='rgba(255,255,255,.8)';c.beginPath();c.arc(sx-h*0.12,sy-h-h*0.08,Math.max(1.5,h*0.04),0,TAU);c.arc(sx+h*0.15,sy-h-h*0.05,Math.max(1.5,h*0.03),0,TAU);c.fill();break;}
+ case 'amberrock':{const h=(1.5+r*2.5)*s;c.fillStyle='rgba(240,160,48,.9)';c.strokeStyle='#8a5208';c.lineWidth=1.5;for(let k=0;k<3;k++){const ox=(k-1)*h*0.35,hh=h*(0.6+((k+r*3)%1)*0.5);c.beginPath();c.moveTo(sx+ox-h*0.15,sy);c.lineTo(sx+ox,sy-hh);c.lineTo(sx+ox+h*0.15,sy);c.closePath();c.fill();c.stroke();}break;}
+ case 'rainbowflower':{const h=(1.2+r*1.5)*s;c.strokeStyle='#3f9a4f';c.lineWidth=Math.max(1.5,0.15*s);c.beginPath();c.moveTo(sx,sy);c.lineTo(sx,sy-h);c.stroke();const cols=['#ff5a5a','#ffa24a','#ffe45a','#6ee07a','#5ab4ff','#8a6aff'];for(let k=0;k<6;k++){const a=k/6*TAU+t*0.3;c.fillStyle=cols[k];c.beginPath();c.arc(sx+Math.cos(a)*h*0.22,sy-h+Math.sin(a)*h*0.22,Math.max(1.5,h*0.14),0,TAU);c.fill();}c.fillStyle='#fff3a0';c.beginPath();c.arc(sx,sy-h,Math.max(1.5,h*0.12),0,TAU);c.fill();break;}
+ case 'pillar':{const h=(5+r*6)*s,w=(1.2+r)*s;c.fillStyle='#5a6a8a';c.strokeStyle='#1f2a33';c.lineWidth=1.5;c.fillRect(sx-w/2,sy-h,w,h);c.strokeRect(sx-w/2,sy-h,w,h);const fy=sy-h-(2+Math.sin(t+r*9))*s;c.fillStyle='#7a8aaa';c.beginPath();c.moveTo(sx-w,fy);c.lineTo(sx+w,fy);c.lineTo(sx+w*0.4,fy+w);c.lineTo(sx-w*0.4,fy+w);c.closePath();c.fill();c.stroke();break;}
  case 'goldtree':{const h=(5+r*3)*s;c.strokeStyle='#7a5230';c.lineWidth=Math.max(2,0.5*s);c.beginPath();c.moveTo(sx,sy);c.lineTo(sx,sy-h*0.6);c.stroke();c.fillStyle='#f3c94c';c.beginPath();c.arc(sx,sy-h*0.75,h*0.32,0,TAU);c.fill();c.fillStyle='#ffe48a';c.beginPath();c.arc(sx-h*0.1,sy-h*0.85,h*0.12,0,TAU);c.fill();break;}
  }}
 
 /* ================= Zeichnen: Rexi ================= */
-const GLIDER=[null,{c:'#3fa24c',s:.8},{c:'#5cb85c',s:.88},{c:'#9a6a3e',s:.95},{c:'#e0552d',s:1.0},{c:'#3b7dd8',s:1.06},{c:'#30343a',s:1.1},{c:'#b8c2cc',s:1.14},{c:'#f08a3a',s:1.22}];
+const GLIDER=[null,{c:'#3fa24c',s:.8},{c:'#5cb85c',s:.88},{c:'#9a6a3e',s:.95},{c:'#e0552d',s:1.0},{c:'#3b7dd8',s:1.06},{c:'#30343a',s:1.1},{c:'#b8c2cc',s:1.14},{c:'#f08a3a',s:1.22},{c:'#cfeeff',s:1.28}];
 const ROCKET=[null,{c:'#e0552d',l:14,r:3.5},{c:'#8a5a2e',l:15,r:4.5},{c:'#6a6560',l:17,r:4.5},{c:'#d8402a',l:17,r:4,two:1},{c:'#9aa4ae',l:20,r:5},{c:'#4a7bd8',l:21,r:5.2},{c:'#f0c040',l:23,r:5.5},{c:'#5a3a6a',l:26,r:6}];
 const SLED=['', '#4fae55','#a0703f','#8f8a5a','#bfe6ff','#2a2a2a','#d8402a','#b48cff'];
 function drawDino(c,cx,cy,ang,sc,eq,o){o=o||{};const t=o.t||0;c.save();c.translate(cx,cy);c.rotate(-ang);c.scale(sc,sc);c.lineJoin='round';c.lineCap='round';
- const ink='#1f2a33',skin='#56b45b',skinD='#3f9447',belly='#dceba8';c.strokeStyle=ink;c.lineWidth=2.2;
+ const pal=dinoPal(o,t);const ink='#1f2a33',skin=pal[0],skinD=pal[1],belly=pal[2];c.strokeStyle=ink;c.lineWidth=2.2;
  // Ballon
  if(o.balloon){c.save();c.rotate(ang);c.strokeStyle='#6d6656';c.lineWidth=1.2;c.beginPath();c.moveTo(0,-8);c.quadraticCurveTo(-6,-30,-4,-52);c.stroke();c.fillStyle='#e0552d';c.strokeStyle=ink;c.lineWidth=2;c.beginPath();c.ellipse(-4,-66,12,15,0,0,TAU);c.fill();c.stroke();c.fillStyle='rgba(255,255,255,.5)';c.beginPath();c.ellipse(-8,-71,3,5,-0.3,0,TAU);c.fill();c.restore();}
  // Gleiter (hinten)
@@ -870,6 +941,7 @@ function drawDino(c,cx,cy,ang,sc,eq,o){o=o||{};const t=o.t||0;c.save();c.transla
   else if(eq.gleiter===4){c.strokeStyle='#c9a35a';c.lineWidth=2.4;c.beginPath();c.moveTo(-30,-26);c.lineTo(30,-24);c.moveTo(0,0);c.lineTo(0,-36);c.stroke();}
   else if(eq.gleiter===5){c.strokeStyle='#ffffff';c.lineWidth=3;c.beginPath();c.moveTo(-15,-14);c.lineTo(-10,-33);c.moveTo(5,-12);c.lineTo(10,-33);c.stroke();}
   else if(eq.gleiter===6){c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=2;c.beginPath();c.moveTo(-24,-24);c.lineTo(22,-28);c.stroke();}
+  else if(eq.gleiter===9){c.fillStyle='#ffffff';for(let i=0;i<6;i++){const a=t*1.5+i;drawMiniStar(c,-20+i*8,-26-Math.sin(i*1.3+t*2)*4-flap,2.2);}}
   else if(eq.gleiter===7){c.fillStyle='#6a7580';c.fillRect(22,-29,8,5);c.fillRect(-32,-30,8,5);if(o.boost){c.fillStyle='#7fe0ff';c.fillRect(-38,-29,6,3);}}
   c.restore();c.strokeStyle=ink;c.lineWidth=2.2;}
  // Rakete
@@ -900,6 +972,7 @@ function drawDino(c,cx,cy,ang,sc,eq,o){o=o||{};const t=o.t||0;c.save();c.transla
  c.fillStyle=ink;c.beginPath();c.arc(32,-22,1.2,0,TAU);c.fill();
  c.fillStyle='#fff';c.lineWidth=1.8;c.beginPath();c.arc(19,-20,4.6,0,TAU);c.fill();c.stroke();c.fillStyle=ink;c.beginPath();c.arc(20.4,-20,2.3,0,TAU);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(21.2,-21,0.8,0,TAU);c.fill();
  c.fillStyle='rgba(240,120,110,.45)';c.beginPath();c.ellipse(25,-14,3,1.8,0,0,TAU);c.fill();
+ if(eq.aero===0||eq.aero===3)drawHat(c,o.hat||(save.wardrobe&&save.wardrobe.hat)||'none',t);
  // Kopfbedeckung
  c.strokeStyle=ink;c.lineWidth=2;
  if(eq.aero===1){leaf(c,10,-27,-0.25,22,5,'#3fa24c');c.strokeStyle='#2a6b36';c.lineWidth=1;c.beginPath();c.moveTo(10,-27);c.lineTo(31,-32);c.stroke();}
@@ -988,7 +1061,7 @@ function drawHUD(c,f,t){const st=f.st;c.textAlign='left';c.textBaseline='alphabe
   const ry=map(save.records.height);c.fillStyle='#e0552d';c.beginPath();c.moveTo(ax+8,ry);c.lineTo(ax+16,ry-5);c.lineTo(ax+16,ry+5);c.closePath();c.fill();
   const cy=map(Math.max(0,f.y));c.fillStyle='#4fae55';c.strokeStyle='#1f2a33';c.lineWidth=2;c.beginPath();c.arc(ax,cy,7,0,TAU);c.fill();c.stroke();c.textAlign='left';}
  // Gebietsleiste
- const bw=Math.min(520,W-300),bx=(W-bw)/2,byy=H-34;if(bw>200){const maxD=14000;c.strokeStyle='#1f2a33';c.lineWidth=2;
+ const bw=Math.min(520,W-300),bx=(W-bw)/2,byy=H-34;if(bw>200){const maxD=30000;c.strokeStyle='#1f2a33';c.lineWidth=2;
   for(let i=0;i<BIOMES.length;i++){const a=Math.max(0,BIOMES[i].from),e=BIOMES[i+1]?BIOMES[i+1].from:maxD;c.fillStyle=BIOMES[i].top;c.fillRect(bx+a/maxD*bw,byy,(e-a)/maxD*bw,10);}
   rr(c,bx,byy,bw,10,4);c.stroke();const px=bx+clamp(f.x/maxD,0,1)*bw;c.fillStyle='#fff';c.beginPath();c.arc(px,byy+5,6,0,TAU);c.fill();c.stroke();const rx=bx+clamp(save.records.dist/maxD,0,1)*bw;c.fillStyle='#e0552d';c.fillRect(rx-1.5,byy-5,3,20);}
  // Radar & Kompass
@@ -1016,7 +1089,7 @@ function drawBackClouds(c,t){const fade=clamp(1-(cam.y-6500)/3000,0,1);if(fade<=
   for(let i=i0;i<=i1;i++)for(let k=0;k<2;k++){const ca=hash2(i*3+k,L*17+1)*8000;const sy=H*0.45-(ca-cam.y)*vf;if(sy<-80||sy>H+80)continue;const sx=i*TW+hash2(i,k+L*9)*TW*0.7-off;
    puff(c,sx,sy,w*(0.7+hash2(i+5,k)*0.6),cam.y>4000?'#dfe8ff':'#ffffff',(0.16+L*0.12)*fade);}}}
 function drawSkyExtras(c,t){const alt=cam.y;
- if(alt<3000){const a=0.07*(1-alt/3000);const R=Math.max(W,H)*1.3;c.save();c.translate(W*0.13,H*0.17);c.rotate(t*0.03);c.fillStyle='rgba(255,245,200,'+a+')';for(let i=0;i<10;i++){c.rotate(TAU/10);c.beginPath();c.moveTo(0,0);c.lineTo(R,-R*0.06);c.lineTo(R,R*0.06);c.closePath();c.fill();}c.restore();}
+ if(alt<3000&&curTod()!==3){const a=0.07*(1-alt/3000);const R=Math.max(W,H)*1.3;c.save();c.translate(W*0.13,H*0.17);c.rotate(t*0.03);c.fillStyle='rgba(255,245,200,'+a+')';for(let i=0;i<10;i++){c.rotate(TAU/10);c.beginPath();c.moveTo(0,0);c.lineTo(R,-R*0.06);c.lineTo(R,R*0.06);c.closePath();c.fill();}c.restore();}
  const gs=wy2sy(0);
  if(alt<1800&&gs<H+300){const k=Math.round(cam.x/2600);if(hash(k*7+11)<0.6){const sx=W*0.35+(k*2600+900-cam.x)*cam.z*0.12;const r=Math.min(W,H)*0.55;const cols=['#ff5a5a','#ffa24a','#ffe45a','#6ee07a','#5ab4ff','#8a6aff'];
   c.save();c.globalAlpha=0.22*clamp(1-alt/1800,0,1);c.lineWidth=r*0.035;for(let i=0;i<cols.length;i++){c.strokeStyle=cols[i];c.beginPath();c.arc(sx,gs+r*0.15,r-i*r*0.035,Math.PI,TAU);c.stroke();}c.restore();}}
@@ -1076,22 +1149,24 @@ function render(dt){const c=ctx;c.setTransform(DPR,0,0,DPR,0,0);
  if(f){drawRamp(c,f.path,mode==='flight'?save.equip.rampe:save.equip.rampe);}
  drawGround(c,T);
  drawGrass(c,T);
- if(mode==='flight')drawItems(c,T,f);
+ drawShrooms(c);if(mode==='flight'&&flight&&flight.chal)drawChalGround(c,flight.chal);
+ drawTodOverlay(c,T);
+ if(mode==='flight'){drawItems(c,T,f);drawExtrasItems(c,T,f);}
  drawParts(c);
  if(mode==='flight'&&flight)drawSpeedLines(c,flight);
  if(f){const sx=wx2sx(f.x),sy=wy2sy(f.y);const sc=mode==='flight'?0.82:clamp(cam.z*0.16,0.7,1.1);const a=f.ang;const cx=sx-18*sc*Math.sin(a),cy=sy-18*sc*Math.cos(a);
   drawDino(c,cx,cy,a,sc,save.equip,{t:T,boost:f.boosting,balloon:f.balloonT>0,flap:f.phase==='air'&&!f.ground&&save.equip.gleiter===0,sledFire:f.phase==='ramp'&&f.st.sledBoost>0&&f.s>f.path.len*0.5});}
  c.restore();
- if(mode==='flight'&&flight)drawHUD(c,flight,T);}
+ if(mode==='flight'&&flight){drawHUD(c,flight,T);drawHudExtras(c,flight,T);}}
 function frame(now){let dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;
- if(mode==='flight'&&flight&&!paused){flight.acc+=dt*TUNE.speed;const step=1/120;let n=0;while(flight.acc>=step&&n<12&&!flight.ended){updateFlight(flight,step);flight.acc-=step;n++;}if(n>=12)flight.acc=0;frameFlight(flight,dt);updateParts(dt*TUNE.speed);}
+ if(mode==='flight'&&flight&&!paused){flight.acc+=dt*TUNE.speed*(1+clamp(flight.y/5000,0,1)*0.8);const step=1/120;let n=0;while(flight.acc>=step&&n<12&&!flight.ended){updateFlight(flight,step);flight.acc-=step;n++;}if(n>=12)flight.acc=0;frameFlight(flight,dt);updateParts(dt*TUNE.speed);}
  else if(mode==='menu'){if(!menuScene||menuScene.key!==save.equip.rampe)makeMenuScene();const m=menuScene;const tz=rampZoom(m.path);cam.z=lerp(cam.z,tz,1-Math.exp(-dt*3));cam.x=lerp(cam.x,-m.path.L*0.5-0.15*W/tz,1-Math.exp(-dt*3));cam.y=lerp(cam.y,Math.max(m.path.Hr*0.5,(H*0.5-95)/cam.z),1-Math.exp(-dt*3));updateParts(dt);}
  render(dt);requestAnimationFrame(frame);}
 function rampZoom(p){return clamp(Math.min(H*0.5/(p.Hr+14),W*0.6/(p.L+50)),1.2,9);}
 function makeMenuScene(){const path=buildRamp(CAT.rampe.tiers[save.equip.rampe].h);const p=rampPoint(path,0);menuScene={key:save.equip.rampe,path,x:p.x,y:p.y,ang:0,vx:0,vy:0,phase:'menu',st:getStats(),boosting:false,balloonT:0,s:0,shake:0};}
 
 /* ================= Oberfläche ================= */
-const SCREENS=['scr-title','scr-shop','scr-results','scr-goals','scr-fossils','scr-stats','scr-options','scr-pause','scr-ending'];
+const SCREENS=['scr-title','scr-shop','scr-results','scr-goals','scr-fossils','scr-stats','scr-options','scr-pause','scr-ending','scr-chal'];
 function hideAll(){SCREENS.forEach(id=>$(id).hidden=true);}
 function show(id){hideAll();$(id).hidden=false;}
 let isTouch=false;try{isTouch=window.matchMedia('(pointer:coarse)').matches;}catch(e){}
@@ -1108,7 +1183,7 @@ function dialogOpen(){return !$('dialog').hidden;}
 function runStory(cb){const lines=[];let ending=false;for(const b of STORY){if(save.seen[b.id])continue;let ok=false;try{ok=b.c(save);}catch(e){}if(ok){save.seen[b.id]=true;lines.push(...b.l);if(b.end&&!save.finished)ending=true;}}
  persist();if(!lines.length){cb&&cb();return;}playDialog(lines,()=>{if(ending){showEnding(cb);}else cb&&cb();});}
 function showEnding(cb){save.finished=true;persist();const nGoals=Object.keys(save.goals).length;
- $('e-body').innerHTML=[['Tage',fmt(save.day-1)],['Flüge',fmt(save.stats.flights)],['Bernstein verdient',fmt(save.stats.amberEarned)],['Fossilien',Object.keys(save.fossils).length+' / 24'],['Ziele',nGoals+' / '+GOALS.length],['Rekordhöhe',fmt(save.records.height)+' m']].map(r=>'<div><small>'+r[0]+'</small><b>'+r[1]+'</b></div>').join('');
+ $('e-body').innerHTML=[['Tage',fmt(save.day-1)],['Flüge',fmt(save.stats.flights)],['Bernstein verdient',fmt(save.stats.amberEarned)],['Fossilien',Object.keys(save.fossils).length+' / '+FOSSILS.length],['Ziele',nGoals+' / '+GOALS.length],['Rekordhöhe',fmt(save.records.height)+' m']].map(r=>'<div><small>'+r[0]+'</small><b>'+r[1]+'</b></div>').join('');
  show('scr-ending');sfx('goal');$('b-endcont').onclick=()=>{cb&&cb();};}
 
 /* Titel */
@@ -1120,10 +1195,11 @@ $('b-new').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.con
 let shopTab='rampe';
 function openShop(){mode='menu';flight=null;show('scr-shop');renderShop();}
 function renderShop(){updateMusicLabels();$('s-day').textContent=fmt(save.day);$('s-amber').textContent=fmt(save.amber);
- const tabs=CATS.map(c=>({id:c.id,n:c.n})).concat([{id:'extras',n:'Extras'}]);
+ const tabs=CATS.map(c=>({id:c.id,n:c.n})).concat([{id:'extras',n:'Extras'},{id:'garderobe',n:'Garderobe'}]);
  $('s-tabs').innerHTML=tabs.map(t=>{const can=canAffordNext(t.id);return '<button class="tab" role="tab" data-tab="'+t.id+'" aria-selected="'+(t.id===shopTab)+'">'+t.n+(can?'<span class="dot" title="Du kannst etwas kaufen"></span>':'')+'</button>';}).join('');
  const cards=$('s-cards');cards.innerHTML='';
- if(shopTab==='extras'){$('s-catdesc').textContent='Extras sind Hilfsmittel, die du einmal kaufst und dann an- oder ausschalten kannst.';
+ if(shopTab==='garderobe'){renderWardrobe(cards);}
+ else if(shopTab==='extras'){$('s-catdesc').textContent='Extras sind Hilfsmittel, die du einmal kaufst und dann an- oder ausschalten kannst.';
   GADGETS.forEach(g=>{const own=!!save.gadgets[g.id],on=gadOn(g.id);const el=document.createElement('div');el.className='card'+(own&&on?' equipped':'');
    el.innerHTML='<canvas width="240" height="120"></canvas><div class="tier">Extra</div><h3>'+esc(g.n)+'</h3><p>'+esc(g.d)+'</p>';const b=document.createElement('button');
    if(!own){b.innerHTML='Kaufen · '+AMB+' '+fmt(g.p);b.disabled=save.amber<g.p;b.onclick=()=>{if(save.amber<g.p)return;save.amber-=g.p;save.gadgets[g.id]=true;save.gadOn[g.id]=true;sfx('buy');afterBuy();};}
@@ -1135,6 +1211,7 @@ function renderShop(){updateMusicLabels();$('s-day').textContent=fmt(save.day);$
    const b=document.createElement('button');
    if(eq){b.textContent='Ausgerüstet';b.className='on';b.disabled=false;b.onclick=null;}
    else if(owned){b.textContent='Ausrüsten';b.className='own';b.onclick=()=>{save.equip[cat.id]=i;persist();sfx('click');menuScene=null;renderShop();};}
+   else if(tr.req==='shards'&&shardsCount()<5){b.textContent='Braucht 5 Sternensplitter ('+shardsCount()+'/5)';b.disabled=true;}
    else if(next){b.innerHTML='Kaufen · '+AMB+' '+fmt(tr.p);b.disabled=save.amber<tr.p;b.onclick=()=>{if(save.amber<tr.p)return;save.amber-=tr.p;save.owned[cat.id]=i;save.equip[cat.id]=i;sfx('buy');menuScene=null;afterBuy();};}
    
    el.appendChild(b);cards.appendChild(el);drawTierIcon(el.querySelector('canvas').getContext('2d'),cat.id,i);});}
@@ -1142,17 +1219,17 @@ function renderShop(){updateMusicLabels();$('s-day').textContent=fmt(save.day);$
  const st=getStats();const ls=launchSpeed(st);
  $('s-stats').innerHTML=[['Startgeschwindigkeit','ca. '+fmt(ls*3.6)+' km/h'],['Gleitzahl','ca. '+fmt(bestLD(st),1)],['Raketenschub',st.thrust?fmt(st.thrust)+' m/s²':'keiner'],['Brenndauer',st.thrust?fmt(st.fuel,1)+' s':'–'],['Rekord Weite',fmt(save.records.dist)+' m'],['Rekord Höhe',fmt(save.records.height)+' m']].map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('');
  const prog=clamp(save.records.height/SPACE,0,1);
- $('s-mission').innerHTML=save.finished?'<b>Freies Fliegen</b><span>Der Meteor ist weg! Sammle alle Fossilien und Ziele und flieg bis zur Goldenen Ebene ('+fmt(11000)+' m).</span><div class="bar"><i style="width:'+(clamp(save.records.dist/11000,0,1)*100)+'%"></i></div>':
+ $('s-mission').innerHTML=save.finished?(shardsCount()<5?'<b>Kapitel 2: Die Sternensplitter</b><span>Finde alle fünf Sternensplitter für die Sternenflügel. Gefunden: '+shardsCount()+' von 5</span><div class="bar"><i style="width:'+(shardsCount()/5*100)+'%"></i></div>':'<b>Freies Fliegen</b><span>Flieg bis zum Weltrand ('+fmt(26000)+' m) und sammle alle Fossilien und Ziele.</span><div class="bar"><i style="width:'+(clamp(save.records.dist/26000,0,1)*100)+'%"></i></div>'):
   (save.seen.meteor?'<b>Hauptziel: Flieg ins Weltall</b><span>Erreiche '+fmt(SPACE)+' m Höhe, um den Meteor abzulenken. Bisher: '+fmt(save.records.height)+' m</span><div class="bar"><i style="width:'+(prog*100)+'%"></i></div>':'<b>Erstes Ziel</b><span>Flieg so weit du kannst und sammle Bernstein für bessere Ausrüstung.</span>');
- const nG=Object.keys(save.goals).length;$('s-goalcount').textContent=nG+'/'+GOALS.length;$('s-fossilcount').textContent=Object.keys(save.fossils).length+'/24';
+ const nG=Object.keys(save.goals).length;$('s-goalcount').textContent=nG+'/'+GOALS.length;$('s-fossilcount').textContent=Object.keys(save.fossils).length+'/'+FOSSILS.length;$('s-chalcount').textContent=totalStars()+'/'+(CHAL.length*3);
  $('s-tip').textContent='Tipp: '+TIPS[(save.day+save.stats.flights)%TIPS.length];
- drawPreview();}
-function canAffordNext(id){if(id==='extras')return GADGETS.some(g=>!save.gadgets[g.id]&&save.amber>=g.p);const c=CAT[id];return c.tiers.some((t,i)=>i>save.owned[id]&&save.amber>=t.p);}
+ renderOrders();drawPreview();}
+function canAffordNext(id){if(id==='extras')return GADGETS.some(g=>!save.gadgets[g.id]&&save.amber>=g.p);if(id==='garderobe')return COLORS.some(x=>!save.wardrobe.colors[x.id]&&save.amber>=x.p)||HATS.some(x=>!save.wardrobe.hats[x.id]&&save.amber>=x.p);const c=CAT[id];return c.tiers.some((t,i)=>i>save.owned[id]&&save.amber>=t.p&&!(t.req==='shards'&&shardsCount()<5));}
 function afterBuy(){const got=checkSaveGoals();persist();renderShop();htmlToast('Gekauft!');got.forEach(g=>htmlToast('Ziel geschafft: '+g.n+' (+'+fmt(g.r)+' Bernstein)'));}
 $('s-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;shopTab=b.dataset.tab;sfx('click');renderShop();});
 $('b-fly').addEventListener('click',()=>{audio();musicStart();startFlight();});
 $('s-music').addEventListener('click',()=>{toggleMusic();});
-document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{const g=b.dataset.go;sfx('click');if(g==='goals')openGoals();else if(g==='fossils')openFossils();else if(g==='stats')openStats();else openOptions();}));
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{const g=b.dataset.go;sfx('click');if(g==='goals')openGoals();else if(g==='fossils')openFossils();else if(g==='stats')openStats();else if(g==='chal')openChal();else openOptions();}));
 document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',()=>{sfx('click');openShop();}));
 let previewRAF=0;
 function drawPreview(){const c=$('preview').getContext('2d');const w=600,h=400;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);
@@ -1180,20 +1257,23 @@ function drawGadgetIcon(c,id){const w=240,h=120;c.clearRect(0,0,w,h);c.save();c.
  }c.restore();}
 
 /* Ergebnis */
-function showResults(R){mode='menu';show('scr-results');
+function showResults(R){mode='menu';show('scr-results');$('b-res2').hidden=true;$('b-res').textContent='Weiter';resAction=null;
  const nr=(a,b)=>a>b+0.01&&a>0?'<span class="rec">Rekord!</span>':'';
  const rows=[['Weite',fmt(R.r.dist)+' m'+nr(R.r.dist,R.prev.dist),R.pay.dist],['Höchste Höhe',fmt(R.r.height)+' m'+nr(R.r.height,R.prev.height),R.pay.height],['Höchstes Tempo',fmt(R.r.speed*3.6)+' km/h'+nr(R.r.speed,R.prev.speed),R.pay.speed],['Flugzeit',fmt(R.r.time,1)+' s'+nr(R.r.time,R.prev.time),R.pay.time],['Eingesammelt',fmt(R.r.amber),R.pay.amber]];
+ if(R.pay.missions)rows.push(['Aufträge',R.missions.length+'',R.pay.missions]);
  if(R.pay.goals)rows.push(['Ziele',R.goals.filter(g=>g.f).length+'',R.pay.goals]);if(R.bonus)rows.push(['Glücksfeder','+10 %',R.bonus]);
  $('r-body').innerHTML=rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>+'+fmt(r[2])+'</td></tr>').join('')+'<tr class="sum"><td>Bernstein</td><td></td><td>+'+fmt(R.sum)+'</td></tr>';
  $('r-title').textContent=['Flug beendet','Gut geflogen!','Gelandet!','Uff, geschafft!'][save.day%4];
- const list=R.goals.map(g=>'<div><span>Ziel: '+esc(g.n)+'</span><b>+'+fmt(g.r)+'</b></div>').concat(R.fossils.map(id=>'<div class="fossil"><span>Fossil: '+esc(FOSSILS[id].n)+'</span><b>neu!</b></div>'));
+ const list=R.goals.map(g=>'<div><span>Ziel: '+esc(g.n)+'</span><b>+'+fmt(g.r)+'</b></div>').concat((R.missions||[]).map(m=>'<div><span>Auftrag: '+esc(m.txt)+'</span><b>+'+fmt(m.r)+'</b></div>')).concat((R.shards||[]).map(()=>'<div class="fossil"><span>Sternensplitter</span><b>neu!</b></div>')).concat(R.fossils.map(id=>'<div class="fossil"><span>Fossil: '+esc(FOSSILS[id].n)+'</span><b>neu!</b></div>'));
  $('r-list').innerHTML=list.join('');sfx(R.goals.length?'goal':'buy');setTimeout(()=>$('b-res').focus(),50);}
-$('b-res').addEventListener('click',()=>{hideAll();runStory(()=>openShop());});
+let resAction=null;
+$('b-res').addEventListener('click',()=>{hideAll();if(resAction){const a=resAction;resAction=null;a();return;}runStory(()=>openShop());});
+$('b-res2').addEventListener('click',()=>{resAction=null;openChal();});
 
 /* Listen */
 function goalSeries(g){return g.id.indexOf('bio_')===0?'bio':g.id.replace(/\d+$/,'');}
-const SERIES_NOW={w:s=>fmt(s.records.dist)+' m',h:s=>fmt(s.records.height)+' m',v:s=>fmt(s.records.speed*3.6)+' km/h',t:s=>fmt(s.records.time,1)+' s',a:s=>fmt(s.records.amber)+' Bernstein',fl:s=>fmt(s.stats.flights)+' Flüge',fo:s=>Object.keys(s.fossils).length+' Fossilien',bio:s=>fmt(s.records.dist)+' m'};
-const GOAL_SECTIONS=[['Rekorde',['Weite','Höhe','Tempo','Flugzeit','Sammeln']],['Kunststücke',['Kunststücke']],['Entdecker',['Entdecker']],['Sammlung & Werkstatt',['Fossilien','Ausdauer','Werkstatt']]];
+const SERIES_NOW={w:s=>fmt(s.records.dist)+' m',h:s=>fmt(s.records.height)+' m',v:s=>fmt(s.records.speed*3.6)+' km/h',t:s=>fmt(s.records.time,1)+' s',a:s=>fmt(s.records.amber)+' Bernstein',fl:s=>fmt(s.stats.flights)+' Flüge',fo:s=>Object.keys(s.fossils).length+' Fossilien',bio:s=>fmt(s.records.dist)+' m',mi:s=>fmt(s.stats.missions||0)+' Aufträge',cs:s=>totalStarsS(s)+' Sterne',sh:s=>Object.keys(s.shards).length+' Splitter'};
+const GOAL_SECTIONS=[['Rekorde',['Weite','Höhe','Tempo','Flugzeit','Sammeln']],['Kunststücke',['Kunststücke']],['Entdecker',['Entdecker']],['Abenteuer',['Aufträge','Herausforderungen','Kapitel 2','Garderobe']],['Sammlung & Werkstatt',['Fossilien','Ausdauer','Werkstatt']]];
 function openGoals(){show('scr-goals');const n=Object.keys(save.goals).length;$('g-count').textContent=n+' / '+GOALS.length+' geschafft';
  $('g-body').innerHTML=GOAL_SECTIONS.map(sec=>{const gs=GOALS.filter(g=>sec[1].indexOf(g.cat)>=0);const series=[];const idx={};
   gs.forEach(g=>{const k=goalSeries(g);if(!(k in idx)){idx[k]=series.length;series.push({k,cat:g.cat,list:[]});}series[idx[k]].list.push(g);});
@@ -1203,7 +1283,7 @@ function openGoals(){show('scr-goals');const n=Object.keys(save.goals).length;$(
    const tag=sec[1].length>1?'<i class="gtag">'+esc(se.cat)+'</i>':'';
    return '<div class="goal'+(allDone||save.goals[g.id]?' done':'')+'"><span class="check">'+(allDone||save.goals[g.id]?'✓':'')+'</span><span style="min-width:0">'+tag+'<b>'+esc(g.n)+'</b><small>'+sub+'</small></span><span class="rw">'+AMB+' '+fmt(g.r)+'</span></div>';});
   return '<div class="goal-group"><h3>'+sec[0]+' <small style="color:var(--muted)">'+gs.filter(g=>save.goals[g.id]).length+'/'+gs.length+'</small></h3><div class="goal-grid">'+rows.join('')+'</div></div>';}).join('');}
-function openFossils(){show('scr-fossils');const n=Object.keys(save.fossils).length;$('f-count').textContent=n+' / 24';const body=$('f-body');body.innerHTML='';
+function openFossils(){show('scr-fossils');const n=Object.keys(save.fossils).length;$('f-count').textContent=n+' / '+FOSSILS.length;const body=$('f-body');body.innerHTML='';
  FOSSILS.forEach(fo=>{const found=!!save.fossils[fo.id];const el=document.createElement('div');el.className='fossil-cell'+(found?' found':'');el.innerHTML='<canvas width="168" height="168"></canvas><b>'+(found?esc(fo.n):'???')+'</b><small>'+(found?'Gefunden!':'ca. '+fmt(Math.round(fo.x/50)*50)+' m weit, '+fmt(fo.y<100?Math.round(fo.y/10)*10:Math.round(fo.y/50)*50)+' m hoch')+'</small>';body.appendChild(el);
   const c=el.querySelector('canvas').getContext('2d');c.clearRect(0,0,168,168);if(found)drawFossil(c,fo.t,84,84,56,null);else{c.globalAlpha=0.25;drawFossil(c,fo.t,84,84,56,'#8a826f');c.globalAlpha=1;}});}
 function openStats(){show('scr-stats');const s=save;$('st-body').innerHTML=[['Tag',fmt(s.day)],['Flüge',fmt(s.stats.flights)],['Weitester Flug',fmt(s.records.dist)+' m'],['Höchster Flug',fmt(s.records.height)+' m'],['Schnellstes Tempo',fmt(s.records.speed*3.6)+' km/h'],['Längste Flugzeit',fmt(s.records.time,1)+' s'],['Meister Bernstein pro Flug',fmt(s.records.amber)],['Bernstein verdient',fmt(s.stats.amberEarned)],['Strecke gesamt',fmt(s.stats.dist/1000,1)+' km'],['Flugzeit gesamt',fmt(s.stats.time/60,1)+' min'],['Aufpraller',fmt(s.stats.bounces)],['Ringe',fmt(s.stats.rings)],['Gebiete entdeckt',(1+Object.keys(s.biomes).length)+' / '+BIOMES.length],['Ziele',Object.keys(s.goals).length+' / '+GOALS.length]].map(r=>'<div><small>'+r[0]+'</small><b>'+r[1]+'</b></div>').join('');}
@@ -1245,11 +1325,168 @@ holdBtn('t-up','up');holdBtn('t-down','down');holdBtn('t-boost','boost');
 $('t-x').addEventListener('pointerdown',e=>{e.preventDefault();useAfterburner();});$('t-b').addEventListener('pointerdown',e=>{e.preventDefault();useBalloon();});
 cv.addEventListener('pointerdown',()=>{if(mode==='flight'&&flight&&flight.phase==='ready'){flight.phase='ramp';audio();sfx('whoosh');}});
 
-/* Test-Hilfe: simuliert einen Flug ohne Grafik (für Balancing) */
-window.__rexiSim=function(eq,plan){const keep=save,keepItems=items;simMode=true;save=freshSave();Object.assign(save.equip,eq);const f=newFlight();items=[];f.phase='ramp';const dt=1/120;let n=0;
- while(!f.ended&&n<120*600){const p=plan?plan(f):{};input.up=!!p.up;input.down=!!p.down;input.boost=!!p.boost;
-  if(f.phase==='air'&&f.ground&&Math.abs(f.vx)<0.6){f.stopT+=dt;if(f.stopT>0.9)break;}updateFlight(f,dt);if(f.ended)break;n++;}
- save=keep;items=keepItems;simMode=false;resetInput();return{dist:Math.round(f.dist),h:Math.round(f.maxH),v:Math.round(f.maxSpeed*3.6),t:+f.time.toFixed(1)};};
+/* ================= Inhalte: Tageszeiten ================= */
+const TOD=[{n:'Morgen',mul:'#ffe2cc'},{n:'Mittag',mul:null},{n:'Abend',mul:'#ffae78'},{n:'Nacht',mul:'#4a5a9e'}];
+function curTod(){return mode==='flight'&&flight&&flight.tod!=null?flight.tod:1;}
+function pickTod(){if(window.__rexiTod!=null)return window.__rexiTod;const r=Math.random();return r<0.25?0:r<0.6?1:r<0.82?2:3;}
+function drawTodOverlay(c,t){const td=curTod();const info=TOD[td];if(!info.mul)return;const k=clamp(1-(cam.y-2500)/4000,0,1);if(k<=0)return;
+ c.save();c.globalCompositeOperation='multiply';c.globalAlpha=k*(td===3?0.95:0.7);c.fillStyle=info.mul;c.fillRect(0,0,W,H);c.restore();
+ if(td===2){c.save();const g=c.createLinearGradient(0,H*0.35,0,H);g.addColorStop(0,'rgba(255,140,80,0)');g.addColorStop(1,'rgba(255,120,70,'+(0.18*k)+')');c.fillStyle=g;c.fillRect(0,H*0.35,W,H*0.65);c.restore();}
+ if(td===3){c.save();c.fillStyle='#ffffff';for(const s of STARS){const x=((s[0]*W*1.3-cam.x*0.02)%(W*1.3)+W*1.3)%(W*1.3)-W*0.15;const y=s[1]*H*0.75;c.globalAlpha=k*(0.35+0.35*Math.sin(t*2+s[0]*40));c.fillRect(x,y,s[2],s[2]);}
+  c.globalAlpha=k;const mx=W*0.6,my=H*0.13;const mg=c.createRadialGradient(mx,my,8,mx,my,80);mg.addColorStop(0,'rgba(255,255,230,.8)');mg.addColorStop(0.35,'rgba(255,255,230,.2)');mg.addColorStop(1,'rgba(255,255,230,0)');c.fillStyle=mg;c.fillRect(mx-80,my-80,160,160);c.fillStyle='#fffbe6';c.beginPath();c.arc(mx,my,18,0,TAU);c.fill();
+  const gy=wy2sy(0);if(gy<H+40&&gy>0){for(let i=0;i<26;i++){const x=hash(i*7+1)*W+Math.sin(t*0.5+i)*30;const y=gy-12-hash(i*3+2)*Math.min(170,gy*0.6)+Math.sin(t*1.3+i*2)*10;c.globalAlpha=k*(0.45+0.45*Math.sin(t*3+i));c.fillStyle='#fff7a0';c.beginPath();c.arc(x,y,2.3,0,TAU);c.fill();}}
+  c.restore();}}
+
+/* ================= Welt-Extras: Sprungpilze, Rückenwind, goldene Flugsaurier, Sternschnuppen, Sternensplitter ================= */
+const SHROOM_CELL=170;
+function shroomOf(k){if(k<2)return null;if(hash(k*19+5)>0.28)return null;const x=k*SHROOM_CELL+hash(k*23+1)*110;const b=biomeAt(x);if(b.surf==='water'||b.surf==='ice')return null;return{x,w:7+hash(k*29+3)*4,k};}
+function shroomAt(x){const i=Math.floor(x/SHROOM_CELL);for(let k=i-1;k<=i+1;k++){const s=shroomOf(k);if(s&&Math.abs(x-s.x)<s.w*0.5+1.5)return s;}return null;}
+function shroomBounce(f,s,vIn){f.vy=Math.max(vIn*0.95,26);f.vx=Math.max(Math.abs(f.vx),18)*(f.vx<0?-1:1);f.y=0.6;f.ground=false;f.shrooms++;f.shroomHit=s.k;f.shroomT=T;if(!simMode){sfx('ring');burst(f.x,1,14,['#e0452d','#ffffff','#ffd36a'],12,0.5,4);}}
+function drawShrooms(c){const z=cam.z;const gy=wy2sy(0);if(gy>H+5)return;const v=camView();const k0=Math.floor(v.x0/SHROOM_CELL)-1,k1=Math.floor(v.x1/SHROOM_CELL)+1;if(k1-k0>200)return;
+ for(let k=k0;k<=k1;k++){const s=shroomOf(k);if(!s)continue;const sx=wx2sx(s.x),w=Math.max(16,s.w*z),h=w*0.75;const age=(flight&&flight.shroomHit===k)?T-flight.shroomT:9;const sq=age<0.4?Math.sin(age/0.4*Math.PI)*0.35:0;
+  c.fillStyle='#f6efe0';c.strokeStyle='#1f2a33';c.lineWidth=2;c.beginPath();c.rect(sx-w*0.14,gy-h*0.55,w*0.28,h*0.55);c.fill();c.stroke();
+  const cy=gy-h*0.55,ch=h*0.55*(1-sq);c.fillStyle='#e0452d';c.beginPath();c.ellipse(sx,cy,w*0.5*(1+sq*0.4),ch,0,Math.PI,TAU);c.closePath();c.fill();c.stroke();
+  c.fillStyle='#fff';[[-0.25,0.5],[0.08,0.75],[0.3,0.4]].forEach(p=>{c.beginPath();c.arc(sx+p[0]*w,cy-p[1]*ch,Math.max(2,w*0.07),0,TAU);c.fill();});}}
+const SHARDS=[{x:3000,y:8500},{x:9000,y:6000},{x:16000,y:2800},{x:21500,y:7200},{x:27500,y:250}];
+function shardsCount(){return SHARDS.filter((s,i)=>save.shards[i]).length;}
+function chapter2(){return !!(save.finished&&save.seen.k2);}
+function drawMiniStar(c,x,y,r){c.beginPath();for(let i=0;i<10;i++){const a=i/10*TAU-Math.PI/2,q=i%2?r*0.45:r;c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q);}c.closePath();c.fill();}
+function drawStarShard(c,x,y,r,t){c.save();c.translate(x,y);c.rotate(t*0.8);const g=c.createRadialGradient(0,0,2,0,0,r*2.2);g.addColorStop(0,'rgba(180,230,255,.9)');g.addColorStop(1,'rgba(180,230,255,0)');c.fillStyle=g;c.beginPath();c.arc(0,0,r*2.2,0,TAU);c.fill();
+ c.fillStyle='#e8f7ff';c.strokeStyle='#3b6ea8';c.lineWidth=2;c.beginPath();for(let i=0;i<8;i++){const a=i/8*TAU,q=i%2?r*0.45:r;c.lineTo(Math.cos(a)*q,Math.sin(a)*q);}c.closePath();c.fill();c.stroke();c.restore();}
+function drawExtrasItems(c,t,f){const z=cam.z;
+ for(const it of items){
+  if(it.t==='wind'){const x0=wx2sx(it.x),x1=wx2sx(it.x+it.w),y=wy2sy(it.y),hh=Math.max(14,it.h*z);if(x1<-20||x0>W+20||y<-hh||y>H+hh)continue;
+   const g=c.createLinearGradient(x0,0,x1,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(0.2,'rgba(200,240,255,.3)');g.addColorStop(0.8,'rgba(200,240,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(x0,y-hh/2,x1-x0,hh);
+   c.strokeStyle='rgba(255,255,255,.8)';c.lineWidth=2.5;const sp=Math.max(26,8*z);const off=(t*90+it.ph*30)%sp;for(let x=x0+off;x<x1;x+=sp){c.beginPath();c.moveTo(x-6,y-hh*0.25);c.lineTo(x,y);c.lineTo(x-6,y+hh*0.25);c.stroke();}}
+  else if(it.t==='gold'){const sx=wx2sx(it.x),sy=wy2sy(it.y);if(sx<-40||sx>W+40||sy<-40||sy>H+40)continue;const s=Math.max(14,2.4*z);const fl=Math.sin(t*7)*0.7;
+   c.fillStyle='rgba(255,220,120,.35)';c.beginPath();c.arc(sx,sy,s*1.6,0,TAU);c.fill();
+   c.strokeStyle='#b8860b';c.fillStyle='#ffd34a';c.lineWidth=2;c.beginPath();c.moveTo(sx-s*1.3,sy-s*fl);c.quadraticCurveTo(sx-s*0.5,sy-s*0.4*fl-3,sx,sy);c.quadraticCurveTo(sx+s*0.5,sy-s*0.4*fl-3,sx+s*1.3,sy-s*fl);c.lineTo(sx,sy+s*0.2);c.closePath();c.fill();c.stroke();
+   c.beginPath();c.ellipse(sx,sy+2,s*0.35,s*0.2,0,0,TAU);c.fill();c.stroke();c.beginPath();c.moveTo(sx-s*0.2,sy);c.lineTo(sx-s*0.8,sy+s*0.1);c.lineTo(sx-s*0.2,sy+s*0.25);c.closePath();c.fill();c.stroke();}
+  else if(it.t==='sstar'){const sx=wx2sx(it.x),sy=wy2sy(it.y);if(sx<-40||sx>W+40||sy<-40||sy>H+40)continue;c.strokeStyle='rgba(255,250,210,.7)';c.lineWidth=3;c.beginPath();c.moveTo(sx,sy);c.lineTo(sx-it.vx*0.5,sy+it.vy*0.5);c.stroke();drawFossil(c,'star',sx,sy,Math.max(8,1.6*z),'#fff3a0');}
+  else if(it.course&&it.t==='ring'){const sx=wx2sx(it.x),sy=wy2sy(it.y);if(sx<-60||sx>W+60||sy<-60||sy>H+60)continue;c.fillStyle='#1f2a33';c.font='700 12px Manrope, sans-serif';c.textAlign='center';c.fillText(String(it.no),sx,sy-Math.max(26,9*z));}}
+ if(chapter2()){for(let i=0;i<SHARDS.length;i++){if(save.shards[i])continue;const s=SHARDS[i];const sx=wx2sx(s.x),sy=wy2sy(s.y);if(sx<-60||sx>W+60||sy<-60||sy>H+60)continue;drawStarShard(c,sx,sy,Math.max(14,3*z),t);}}}
+function extrasFrame(f,dt){if(f.phase!=='air')return;const sdt=dt*TUNE.speed;
+ for(const it of items){if(it.t==='gold'){it.x=it.bx+Math.sin(T*0.7+it.ph)*25;it.y=it.by+Math.sin(T*1.6+it.ph)*8;}else if(it.t==='sstar'){it.x+=it.vx*sdt;it.y+=it.vy*sdt;}}
+ if(f.shower&&Math.random()<dt*5)items.push({t:'sstar',x:cam.x+(Math.random()*W*1.1-W*0.3)/cam.z,y:cam.y+H*0.55/cam.z,vx:-25-Math.random()*20,vy:-35-Math.random()*25});
+ f.mT-=dt;if(f.mT<=0&&!f.chal){f.mT=0.5;for(const m of save.missions){if(f.mDone.indexOf(m)>=0)continue;if(missionVal(m,f,false)>=m.t){f.mDone.push(m);toast('Auftrag erledigt: '+m.txt);sfx('goal');}}}
+ if(chapter2()){for(let i=0;i<SHARDS.length;i++){if(save.shards[i])continue;const s=SHARDS[i];if(Math.hypot(f.x-s.x,f.y-s.y)<18+(f.st.magnet?14:0)){save.shards[i]=true;persist();f.shardsFound.push(i);sfx('fossil');toast('Sternensplitter gefunden! ('+shardsCount()+'/5)');burst(s.x,s.y,40,['#e8f7ff','#9fd8ff','#ffffff'],18,1,4);}}}}
+function drawHudExtras(c,f,t){c.save();c.textAlign='center';c.textBaseline='alphabetic';
+ if(f.chal&&f.chal.type){const ch=f.chal;const v=chalValue(ch,f);const st=chalStars(ch,v);const txt=ch.n+' · '+chalFmt(ch,v)+' '+ch.unit+'   '+'★'.repeat(st)+'☆'.repeat(3-st);c.font='700 15px Manrope, sans-serif';const w=c.measureText(txt).width+30;hudBox(c,W/2-w/2,16,w,34);c.fillStyle='#1f2a33';c.fillText(txt,W/2,38);}
+ else if(f.tod!==1){const txt=TOD[f.tod].n+'flug';c.font='700 13px Manrope, sans-serif';const w=c.measureText(txt).width+24;hudBox(c,W/2-w/2,18,w,26);c.fillStyle='#1f2a33';c.fillText(txt,W/2,36);}
+ if(chapter2()&&f.phase==='air'&&shardsCount()<5){let best=null,bd=1e9;SHARDS.forEach((s,i)=>{if(save.shards[i])return;const d=Math.hypot(s.x-f.x,s.y-f.y);if(d<bd){bd=d;best=s;}});
+  if(best){const a=Math.atan2(-(best.y-f.y),best.x-f.x);const cx=W/2,cy=136;hudBox(c,cx-84,114,168,46);c.save();c.translate(cx-56,cy+1);c.rotate(a);c.fillStyle='#9fd8ff';c.strokeStyle='#1f2a33';c.lineWidth=2;c.beginPath();c.moveTo(14,0);c.lineTo(-8,-8);c.lineTo(-3,0);c.lineTo(-8,8);c.closePath();c.fill();c.stroke();c.restore();
+   c.textAlign='left';c.fillStyle='#1f2a33';c.font='700 13px Manrope, sans-serif';c.fillText('Sternensplitter',cx-36,cy-3);c.font='800 12px Inter, sans-serif';c.fillText(fmt(bd)+' m',cx-36,cy+13);}}
+ if(f.stalled&&f.phase==='air'&&!f.ground){c.textAlign='center';c.font='700 18px Manrope, sans-serif';c.fillStyle='#ffd36a';c.strokeStyle='#1f2a33';c.lineWidth=4;const tx='Strömungsabriss! Nase runter';c.strokeText(tx,W/2,H-84);c.fillText(tx,W/2,H-84);}
+ c.restore();}
+
+/* ================= Aufträge ================= */
+const rnd=(a,b)=>a+Math.random()*(b-a),rndi=(a,b)=>Math.floor(a+Math.random()*(b-a+1));
+function nice(v){v=Math.max(1,v);if(v<20)return Math.round(v);const p=Math.pow(10,Math.floor(Math.log10(v))-1);return Math.round(v/(p*5))*p*5;}
+const GIVERS=['oma','pia','stego'];
+const MISSION_T=[
+ {id:'dist',w:3,rw:1,make:s=>{const t=nice(Math.max(50,s.records.dist*rnd(0.55,0.9)));return{t,txt:'Flieg '+fmt(t)+' m weit.'};},val:f=>f.dist},
+ {id:'height',w:3,rw:1,make:s=>{const t=nice(Math.max(15,s.records.height*rnd(0.55,0.9)));return{t,txt:'Steig auf '+fmt(t)+' m Höhe.'};},val:f=>f.maxH},
+ {id:'amber',w:3,rw:0.8,make:s=>{const t=nice(Math.max(8,s.records.amber*rnd(0.5,0.85)));return{t,txt:'Sammle '+fmt(t)+' Bernstein in einem Flug.'};},val:f=>f.amber},
+ {id:'rings',w:2,rw:0.8,make:s=>{const t=rndi(2,4)+Math.floor(Math.min(8,s.stats.flights/10));return{t,txt:'Flieg in einem Flug durch '+t+' Ringe.'};},val:f=>f.rings},
+ {id:'bounces',w:2,rw:0.6,make:s=>{const t=rndi(2,5);return{t,txt:'Prall in einem Flug '+t+'-mal vom Boden ab.'};},val:f=>f.bounces},
+ {id:'time',w:2,rw:0.8,make:s=>{const t=nice(Math.max(5,s.records.time*rnd(0.5,0.85)));return{t,txt:'Bleib '+fmt(t)+' Sekunden unterwegs.'};},val:f=>f.time},
+ {id:'speed',w:2,rw:0.8,make:s=>{const t=nice(Math.max(50,s.records.speed*3.6*rnd(0.6,0.9)));return{t,txt:'Erreiche '+fmt(t)+' km/h.'};},val:f=>f.maxSpeed*3.6},
+ {id:'thermal',w:1,rw:0.7,make:s=>{const t=rndi(1,3);return{t,txt:t===1?'Nutze einen Aufwind.':'Nutze '+t+' Aufwinde in einem Flug.'};},val:f=>f.thermals},
+ {id:'wind',w:1,rw:0.7,make:s=>{const t=rndi(1,2);return{t,txt:t===1?'Flieg durch ein Rückenwind-Band.':'Flieg durch '+t+' Rückenwind-Bänder.'};},val:f=>f.winds},
+ {id:'shroom',w:1,rw:0.7,make:s=>{const t=rndi(1,2);return{t,txt:t===1?'Spring von einem Sprungpilz ab.':'Spring '+t+'-mal von Sprungpilzen ab.'};},val:f=>f.shrooms},
+ {id:'loop',w:1,rw:0.5,make:s=>({t:1,txt:'Mach einen Looping.'}),val:f=>Math.floor(Math.abs(f.rot)/TAU)},
+ {id:'glide',w:1,rw:1.1,cond:s=>s.records.dist>=300&&s.owned.rakete>0,make:s=>{const t=nice(Math.max(100,s.records.dist*rnd(0.3,0.55)));return{t,txt:'Flieg '+fmt(t)+' m weit, ohne die Rakete zu zünden.'};},val:f=>f.usedRocket?0:f.dist},
+ {id:'land',w:1,rw:1,final:true,cond:s=>s.records.dist>=1100,make:s=>{const opts=BIOMES.filter(b=>b.from>0&&b.from<s.records.dist*0.9);const b=opts[rndi(0,opts.length-1)];return{t:1,b:b.id,txt:'Lande im Gebiet '+b.n+'.'};},val:(f,m)=>biomeAt(f.x).id===m.b?1:0},
+ {id:'gold',w:1,rw:1.2,cond:s=>s.stats.flights>=8,make:s=>({t:1,txt:'Fang einen goldenen Flugsaurier.'}),val:f=>f.golds},
+ {id:'night',w:1,rw:0.8,cond:s=>s.records.dist>=200,make:s=>{const t=nice(Math.max(80,s.records.dist*rnd(0.3,0.5)));return{t,txt:'Flieg nachts '+fmt(t)+' m weit.'};},val:f=>f.tod===3?f.dist:0}
+];
+const MT={};MISSION_T.forEach(m=>MT[m.id]=m);
+function missionVal(m,f,final){const tp=MT[m.tid];if(!tp)return 0;if(tp.final&&!final)return 0;return tp.val(f,m)||0;}
+function newMission(){const act=save.missions.map(m=>m.tid);const pool=MISSION_T.filter(t=>act.indexOf(t.id)<0&&(!t.cond||t.cond(save)));let sum=pool.reduce((a,t)=>a+t.w,0),r=Math.random()*sum,tp=pool[0];for(const t of pool){r-=t.w;if(r<=0){tp=t;break;}}
+ const m=tp.make(save);const scale=60+save.records.dist*0.25+save.records.height*0.35;return{tid:tp.id,t:m.t,txt:m.txt,b:m.b||null,g:GIVERS[rndi(0,2)],r:nice(scale*(tp.rw||1)*rnd(0.9,1.3))};}
+function ensureMissions(){if(!Array.isArray(save.missions))save.missions=[];const before=save.missions.length;save.missions=save.missions.filter(m=>m&&MT[m.tid]);while(save.missions.length<3)save.missions.push(newMission());if(save.missions.length!==before)persist();}
+function finishMissions(f){const done=[];for(const m of save.missions.slice()){if(missionVal(m,f,true)>=m.t)done.push(m);}
+ if(done.length){save.missions=save.missions.filter(m=>done.indexOf(m)<0);save.stats.missions=(save.stats.missions||0)+done.length;ensureMissions();}return done;}
+function renderOrders(){ensureMissions();const el=$('s-orders');el.innerHTML='<b class="ord-h">Aufträge</b>'+save.missions.map(m=>'<div class="ord"><canvas width="72" height="72" data-who="'+m.g+'"></canvas><span><small>'+esc(CHARS[m.g].n)+'</small>'+esc(m.txt)+'</span><em>'+AMB+' '+fmt(m.r)+'</em></div>').join('');
+ el.querySelectorAll('canvas').forEach(cv=>drawPortrait(cv.getContext('2d'),cv.dataset.who));}
+
+/* ================= Garderobe ================= */
+const COLORS=[{id:'gruen',n:'Waldgrün',p:0,s:['#56b45b','#3f9447','#dceba8']},{id:'blau',n:'Himmelblau',p:300,s:['#5aa8e0','#3f7fb8','#d6ecfa']},{id:'rot',n:'Lavarot',p:400,s:['#e0634a','#b8462f','#fbd9c9']},{id:'lila',n:'Kristall-Lila',p:600,s:['#9a72d0','#7752ad','#e9dcfa']},{id:'gelb',n:'Sonnengelb',p:600,s:['#f2c440','#c99a1c','#fff3c4']},{id:'rosa',n:'Flamingo',p:800,s:['#f08ab4','#c9648f','#fde0ec']},{id:'tuerkis',n:'Lagune',p:1000,s:['#3fc0b0','#2a9488','#d2f4ef']},{id:'schwarz',n:'Nachtschwarz',p:1500,s:['#3a3f4a','#22262e','#9aa3b4']},{id:'gold',n:'Goldrex',p:5000,s:['#e8b93a','#b88a1a','#fff0b8']},{id:'regenbogen',n:'Regenbogen',p:12000,s:'rainbow'}];
+const HATS=[{id:'none',n:'Kein Hut',p:0},{id:'party',n:'Partyhütchen',p:200},{id:'cap',n:'Schirmmütze',p:350},{id:'blume',n:'Blumenkranz',p:400},{id:'cowboy',n:'Cowboyhut',p:600},{id:'zylinder',n:'Zylinder',p:900},{id:'pilot',n:'Fliegerkappe',p:1200},{id:'wikinger',n:'Wikingerhelm',p:1800},{id:'krone',n:'Krone',p:2500},{id:'heiligenschein',n:'Sternenkranz',p:8000}];
+function dinoPal(o,t){const id=o.color||(save.wardrobe&&save.wardrobe.color)||'gruen';const c=COLORS.find(x=>x.id===id)||COLORS[0];if(c.s==='rainbow'){const h=Math.round((t*60)%360);return['hsl('+h+',62%,56%)','hsl('+h+',55%,42%)','hsl('+((h+40)%360)+',80%,88%)'];}return c.s;}
+function drawHat(c,id,t){if(!id||id==='none')return;c.save();c.strokeStyle='#1f2a33';c.lineWidth=2;c.lineJoin='round';
+ switch(id){
+ case 'party':c.fillStyle='#ff7aa8';c.beginPath();c.moveTo(12,-25);c.lineTo(20,-46);c.lineTo(28,-25);c.closePath();c.fill();c.stroke();c.strokeStyle='#ffd36a';c.lineWidth=2.5;c.beginPath();c.moveTo(15,-32);c.lineTo(25,-30);c.moveTo(17,-39);c.lineTo(23,-37);c.stroke();c.fillStyle='#ffd36a';c.strokeStyle='#1f2a33';c.lineWidth=1.5;c.beginPath();c.arc(20,-47,3,0,TAU);c.fill();c.stroke();break;
+ case 'cap':c.fillStyle='#e0452d';c.beginPath();c.moveTo(9,-24);c.quadraticCurveTo(10,-36,22,-36);c.quadraticCurveTo(32,-36,32,-25);c.closePath();c.fill();c.stroke();c.beginPath();c.moveTo(30,-26);c.lineTo(42,-24);c.lineTo(31,-22);c.closePath();c.fill();c.stroke();break;
+ case 'cowboy':c.fillStyle='#a0703f';c.beginPath();c.ellipse(21,-26,18,3.5,0,0,TAU);c.fill();c.stroke();c.beginPath();c.moveTo(12,-27);c.lineTo(13,-38);c.quadraticCurveTo(21,-34,29,-38);c.lineTo(30,-27);c.closePath();c.fill();c.stroke();c.fillStyle='#5a3b22';c.fillRect(12.5,-31,17,3);break;
+ case 'zylinder':c.fillStyle='#2a2d36';c.beginPath();c.ellipse(21,-26,13,3,0,0,TAU);c.fill();c.stroke();c.beginPath();c.rect(13,-46,16,20);c.fill();c.stroke();c.fillStyle='#e0452d';c.fillRect(13,-31,16,4);break;
+ case 'krone':c.fillStyle='#f3c94c';c.beginPath();c.moveTo(11,-25);c.lineTo(11,-37);c.lineTo(15.5,-31);c.lineTo(20,-40);c.lineTo(24.5,-31);c.lineTo(29,-37);c.lineTo(29,-25);c.closePath();c.fill();c.stroke();c.fillStyle='#e0452d';c.beginPath();c.arc(20,-29,1.8,0,TAU);c.fill();c.fillStyle='#3b7dd8';c.beginPath();c.arc(14,-28,1.4,0,TAU);c.arc(26,-28,1.4,0,TAU);c.fill();break;
+ case 'blume':['#ff7aa8','#ffd36a','#ffffff','#b48cff','#ff9a5a'].forEach((col,i)=>{const x=10+i*5,y=-27-Math.sin(i/4*Math.PI)*3;c.fillStyle=col;c.beginPath();for(let k=0;k<5;k++){const a=k/5*TAU;c.moveTo(x+Math.cos(a)*2.6+1.6,y+Math.sin(a)*2.6);c.arc(x+Math.cos(a)*2.6,y+Math.sin(a)*2.6,1.6,0,TAU);}c.fill();c.fillStyle='#f0a030';c.beginPath();c.arc(x,y,1.4,0,TAU);c.fill();});break;
+ case 'pilot':c.fillStyle='#8a5a2e';c.beginPath();c.moveTo(8,-16);c.quadraticCurveTo(8,-35,22,-34);c.quadraticCurveTo(33,-33,33,-24);c.lineTo(9,-22);c.closePath();c.fill();c.stroke();c.fillStyle='#9fd8ff';c.beginPath();c.arc(17,-30,3.5,0,TAU);c.arc(25,-30,3.5,0,TAU);c.fill();c.stroke();break;
+ case 'wikinger':c.fillStyle='#b8c2cc';c.beginPath();c.moveTo(9,-24);c.quadraticCurveTo(10,-37,21,-37);c.quadraticCurveTo(32,-37,33,-24);c.closePath();c.fill();c.stroke();c.fillStyle='#f6efe0';c.beginPath();c.moveTo(10,-30);c.quadraticCurveTo(2,-34,4,-44);c.quadraticCurveTo(8,-36,13,-34);c.closePath();c.fill();c.stroke();c.beginPath();c.moveTo(32,-30);c.quadraticCurveTo(40,-34,38,-44);c.quadraticCurveTo(34,-36,29,-34);c.closePath();c.fill();c.stroke();break;
+ case 'heiligenschein':c.strokeStyle='rgba(255,230,120,.95)';c.lineWidth=3;c.beginPath();c.ellipse(21,-38,11,3.5,0,0,TAU);c.stroke();c.fillStyle='#fff3a0';for(let k=0;k<3;k++){const a=t*2+k*2.1;drawMiniStar(c,21+Math.cos(a)*11,-38+Math.sin(a)*3.5,2.6);}break;
+ }c.restore();}
+function renderWardrobe(cards){$('s-catdesc').textContent='Farben und Hüte für Rexi. Hüte sieht man, wenn unter Windschnitt „Nichts“ oder „Fliegerbrille & Schal“ ausgerüstet ist.';
+ const mk=(kind,list)=>list.forEach(it=>{const own=kind==='c'?save.wardrobe.colors[it.id]:save.wardrobe.hats[it.id];const on=kind==='c'?save.wardrobe.color===it.id:save.wardrobe.hat===it.id;
+  const el=document.createElement('div');el.className='card'+(on?' equipped':'');el.innerHTML='<canvas width="240" height="120"></canvas><div class="tier">'+(kind==='c'?'Farbe':'Hut')+'</div><h3>'+esc(it.n)+'</h3>';
+  const b=document.createElement('button');
+  if(on){b.textContent='Angezogen';b.className='on';}
+  else if(own){b.textContent='Anziehen';b.className='own';b.onclick=()=>{if(kind==='c')save.wardrobe.color=it.id;else save.wardrobe.hat=it.id;persist();sfx('click');renderShop();};}
+  else{b.innerHTML='Kaufen · '+AMB+' '+fmt(it.p);b.disabled=save.amber<it.p;b.onclick=()=>{if(save.amber<it.p)return;save.amber-=it.p;if(kind==='c'){save.wardrobe.colors[it.id]=true;save.wardrobe.color=it.id;}else{save.wardrobe.hats[it.id]=true;save.wardrobe.hat=it.id;}sfx('buy');afterBuy();};}
+  el.appendChild(b);cards.appendChild(el);const c=el.querySelector('canvas').getContext('2d');c.clearRect(0,0,240,120);drawDino(c,128,76,0,1.5,{rampe:0,schlitten:0,gleiter:0,rakete:0,tank:0,aero:0},{t:T,color:kind==='c'?it.id:save.wardrobe.color,hat:kind==='h'?it.id:save.wardrobe.hat});});
+ mk('c',COLORS);mk('h',HATS);}
+
+/* ================= Herausforderungen ================= */
+const CHAL=[
+ {id:'c1',n:'Erster Hüpfer',d:'Nur die Holzrutsche, sonst nichts. Wie weit kommst du?',eq:{},type:'dist',stars:[15,18,21],unit:'m'},
+ {id:'c2',n:'Blätterflug',d:'Blätterflügel und Baumstamm-Rampe. Halte die Nase ruhig.',eq:{rampe:2,gleiter:2,schlitten:1},type:'dist',stars:[60,80,100],unit:'m'},
+ {id:'c3',n:'Ringparcours',d:'Acht Ringe hängen in einer Reihe. Triff so viele wie möglich.',eq:{rampe:3,gleiter:3,schlitten:2,aero:1},type:'rings',stars:[3,5,8],unit:'Ringe',course:'rings1'},
+ {id:'c4',n:'Hoch hinaus',d:'Eine kleine Rakete. Zünde sie steil nach oben.',eq:{rampe:2,gleiter:1,rakete:3,tank:2},type:'height',stars:[150,280,380],unit:'m'},
+ {id:'c5',n:'Flummi-Meister',d:'Gummikufen und Hüpfpolster. Wie oft prallst du ab?',eq:{rampe:3,schlitten:5,gleiter:1},gad:['hupf'],type:'bounces',stars:[3,5,8],unit:'Abpraller'},
+ {id:'c6',n:'Bernsteinjagd',d:'Mit Magnet durch den Himmel. Sammle so viel Bernstein wie möglich.',eq:{rampe:4,gleiter:4,schlitten:3,aero:2},gad:['magnet'],type:'amber',stars:[20,40,70],unit:'Bernstein'},
+ {id:'c7',n:'Punktlandung',d:'Komm genau auf der Zielscheibe bei 150 m zum Stehen. Je näher, desto mehr Sterne.',eq:{rampe:3,gleiter:3,schlitten:2},type:'land',target:150,stars:[25,10,4],unit:'m daneben',lower:true},
+ {id:'c8',n:'Segelflug',d:'Guter Gleiter, keine Rakete. Gleite so weit du kannst.',eq:{rampe:6,gleiter:6,schlitten:4,aero:4},type:'dist',stars:[500,750,1000],unit:'m'},
+ {id:'c9',n:'Thermik-Tänzer',d:'Heute gibt es viele Aufwinde. Lass dich von ihnen tragen.',eq:{rampe:4,gleiter:5,schlitten:3,aero:3},type:'thermals',stars:[1,3,5],unit:'Aufwinde',thermals:true},
+ {id:'c10',n:'Ringparcours II',d:'Zehn Ringe hoch oben. Ohne Rakete kommst du nicht hin.',eq:{rampe:4,gleiter:4,schlitten:3,rakete:4,tank:3,aero:3},type:'rings',stars:[3,6,10],unit:'Ringe',course:'rings2'},
+ {id:'c11',n:'Schallmauer',d:'Starke Rakete, glatter Anzug. Wie schnell wirst du?',eq:{rampe:5,schlitten:5,gleiter:2,rakete:6,tank:4,aero:5},type:'speed',stars:[800,1050,1250],unit:'km/h'},
+ {id:'c12',n:'Sprung ins All',d:'Die beste Ausrüstung. Schaffst du es bis ins Weltall?',eq:{rampe:7,schlitten:7,gleiter:6,rakete:8,tank:6,aero:6},type:'height',stars:[5000,8000,10000],unit:'m'}
+];
+function chalStars(ch,val){let s=0;for(let i=0;i<3;i++){if(ch.lower?val<=ch.stars[i]:val>=ch.stars[i])s=i+1;}return s;}
+function chalValue(ch,f){switch(ch.type){case 'dist':return Math.max(0,f.dist);case 'height':return f.maxH;case 'rings':return f.rings;case 'bounces':return f.bounces;case 'amber':return Math.floor(f.amber);case 'thermals':return f.thermals;case 'speed':return f.maxSpeed*3.6;case 'land':return Math.abs(f.x-ch.target);}return 0;}
+function chalFmt(ch,v){return fmt(Math.floor(v));}
+function chalUnlocked(i){return i===0||!!(save.chal[CHAL[i-1].id]&&save.chal[CHAL[i-1].id].s>0);}
+function totalStarsS(s){return CHAL.reduce((a,c)=>a+((s.chal&&s.chal[c.id]&&s.chal[c.id].s)||0),0);}
+function totalStars(){return totalStarsS(save);}
+function chalLoadout(ch){const parts=[];CATS.forEach(c=>{const v=(ch.eq||{})[c.id]||0;if(v>0)parts.push(c.tiers[v].n);});(ch.gad||[]).forEach(id=>{const g=GADGETS.find(x=>x.id===id);if(g)parts.push(g.n);});return parts.length?parts.join(', '):'Nur die Holzrutsche';}
+function buildCourse(f){const ch=f.chal;const eq=Object.assign({rampe:0,schlitten:0,gleiter:0,rakete:0,tank:0,aero:0},ch.eq);
+ const plan=ch.course==='rings2'?(g=>{if(g.phase==='ramp')return{};if(g.fuel>0){const d=g.ang-0.85;return{up:d<-0.03,down:d>0.03,boost:true};}return{};}):null;
+ const path=simPath(eq,plan,ch.gad||[]);const pts=path.filter(p=>p.x>25&&p.y>6);if(pts.length<4)return;const n=ch.course==='rings2'?10:8;
+ const x1=pts[pts.length-1].x;const step=(x1-25)/(n+1);let k=0;
+ for(let i=1;i<=n;i++){const tx=25+step*i;while(k<pts.length-1&&pts[k].x<tx)k++;const p=pts[k];const off=(i%2?1:-1)*(4+hash(i*13+7)*6);items.push({t:'ring',x:p.x,y:Math.max(9,p.y+off),course:true,no:i});}}
+function drawChalGround(c,ch){if(ch.type!=='land')return;const gy=wy2sy(0);if(gy>H+5)return;
+ [[ch.stars[0],'#ffd36a'],[ch.stars[1],'#f08a3a'],[ch.stars[2],'#e0452d']].forEach(z=>{const a=wx2sx(ch.target-z[0]),b=wx2sx(ch.target+z[0]);c.fillStyle=z[1];c.fillRect(a,gy-3,b-a,8);});
+ const sx=wx2sx(ch.target);c.strokeStyle='#1f2a33';c.lineWidth=2;c.beginPath();c.moveTo(sx,gy);c.lineTo(sx,gy-44);c.stroke();c.fillStyle='#e0452d';c.beginPath();c.moveTo(sx,gy-44);c.lineTo(sx+24,gy-37);c.lineTo(sx,gy-30);c.closePath();c.fill();c.stroke();
+ c.font='700 12px Manrope, sans-serif';c.fillStyle='#fff';c.strokeStyle='#1f2a33';c.lineWidth=3;c.textAlign='center';c.strokeText('Ziel',sx,gy-50);c.fillText('Ziel',sx,gy-50);}
+function endChallenge(f){const ch=f.chal;const val=chalValue(ch,f);const stars=chalStars(ch,val);const rec=save.chal[ch.id]||{s:0,b:null};const idx=CHAL.indexOf(ch);
+ let reward=0;for(let s2=rec.s+1;s2<=stars;s2++)reward+=120*(idx+1)*s2;
+ const better=rec.b==null||(ch.lower?val<rec.b:val>rec.b);if(better)rec.b=val;rec.s=Math.max(rec.s,stars);save.chal[ch.id]=rec;save.amber+=reward;save.stats.amberEarned+=reward;
+ const sg=checkSaveGoals();persist();setTimeout(()=>showChalResult(ch,val,stars,reward,better,sg),700);}
+function showChalResult(ch,val,stars,reward,better,sg){mode='menu';show('scr-results');$('r-title').textContent=ch.n;const st=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+ $('r-body').innerHTML='<tr><td>Ergebnis</td><td>'+chalFmt(ch,val)+' '+esc(ch.unit)+(better?'<span class="rec">Bestwert!</span>':'')+'</td><td></td></tr><tr><td>Sterne</td><td style="font-size:22px;color:#e0a020">'+st(stars)+'</td><td></td></tr><tr><td>Für ★ / ★★ / ★★★</td><td>'+ch.stars.map(x=>fmt(x)).join(' / ')+' '+esc(ch.unit)+'</td><td></td></tr><tr class="sum"><td>Bernstein</td><td></td><td>+'+fmt(reward)+'</td></tr>';
+ $('r-list').innerHTML=sg.map(g=>'<div><span>Ziel: '+esc(g.n)+'</span><b>+'+fmt(g.r)+'</b></div>').join('')+(reward?'':'<div class="fossil"><span>'+(stars?'Bernstein gibt es nur für neue Sterne. Schaffst du mehr?':'Noch kein Stern. Versuch es nochmal!')+'</span><b></b></div>');
+ $('b-res').textContent='Nochmal';resAction=()=>{audio();startFlight(ch);};$('b-res2').hidden=false;sfx(stars?'goal':'click');}
+function openChal(){mode='menu';flight=null;show('scr-chal');$('c-count').textContent=totalStars()+' / '+(CHAL.length*3)+' Sterne';const body=$('c-body');body.innerHTML='';
+ CHAL.forEach((ch,i)=>{const rec=save.chal[ch.id]||{s:0,b:null};const un=chalUnlocked(i);const el=document.createElement('div');el.className='chal'+(un?'':' locked')+(rec.s===3?' done':'');
+  el.innerHTML='<div class="chal-top"><span class="chal-no">'+(i+1)+'</span><b>'+esc(ch.n)+'</b><span class="chal-stars">'+'★'.repeat(rec.s)+'☆'.repeat(3-rec.s)+'</span></div><p>'+esc(ch.d)+'</p><small>Ausrüstung: '+esc(chalLoadout(ch))+'</small><small>Sterne ab: '+ch.stars.map(x=>fmt(x)).join(' / ')+' '+esc(ch.unit)+(rec.b!=null?' · Bestwert: '+chalFmt(ch,rec.b)+' '+esc(ch.unit):'')+'</small>';
+  const b=document.createElement('button');b.className='btn '+(un?'green':'ghost');b.textContent=un?'Starten':'Erst Nr. '+i+' schaffen';b.disabled=!un;b.onclick=()=>{audio();musicStart();startFlight(ch);};el.appendChild(b);body.appendChild(el);});}
+
+/* ================= Simulation (Balancing und Ringparcours) ================= */
+function simRun(eq,plan,gad,rec){const keep=save,keepItems=items;simMode=true;save=freshSave();Object.assign(save.equip,eq);const f=newFlight({eq,gad:gad||[]});items=[];f.phase='ramp';const dt=1/120;let n=0;const path=[];
+ try{while(!f.ended&&n<120*600){const p=plan?plan(f):{};input.up=!!p.up;input.down=!!p.down;input.boost=!!p.boost;
+  if(f.phase==='air'&&f.ground&&Math.abs(f.vx)<0.6){f.stopT+=dt;if(f.stopT>0.9)break;}updateFlight(f,dt);if(rec&&f.phase==='air'&&n%6===0)path.push({x:f.x,y:f.y});if(f.ended)break;n++;}}
+ finally{save=keep;items=keepItems;simMode=false;resetInput();}return{f,path};}
+function simPath(eq,plan,gad){return simRun(eq,plan,gad,true).path;}
+window.__rexiSim=function(eq,plan,gad){const f=simRun(eq,plan,gad,false).f;return{dist:Math.round(f.dist),h:Math.round(f.maxH),v:Math.round(f.maxSpeed*3.6),t:+f.time.toFixed(1),rings:f.rings,b:f.bounces,x:Math.round(f.x)};};
 
 /* Start */
 load();

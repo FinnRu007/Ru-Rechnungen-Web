@@ -25,9 +25,9 @@ const GAMES = [
     genre: "Flug & Upgrades",
     beschreibung:
       "Rexi ist ein kleiner T-Rex mit kurzen Ärmchen, der unbedingt fliegen will. " +
-      "Von der Rampe rutschen, durch acht Gebiete segeln, Bernstein sammeln und in " +
-      "Omas Werkstatt aufrüsten: Rampen, Schlitten, Flügel, Raketen und Extras. " +
-      "Über 100 Ziele, 24 Fossilien und ein großes Ziel: den Meteor im Weltall erwischen.",
+      "Von der Rampe rutschen, durch zwölf Gebiete gleiten, Bernstein sammeln und in " +
+      "Omas Werkstatt aufrüsten. Dazu Aufträge, 12 Herausforderungen mit Sternen, " +
+      "Hüte und Farben für Rexi, über 130 Ziele, 30 Fossilien und zwei Kapitel Geschichte.",
     steuerung: "Tastatur · Leertaste und Pfeiltasten",
     cover: "cover.jpg",
   },
