@@ -43,6 +43,7 @@
   .cup{font-size:24px;margin-left:4px;filter:grayscale(1) opacity(.5);transition:.5s}
   .cup.on{filter:none;animation:bob 1.2s ease-in-out infinite}
   @keyframes bob{50%{transform:translateY(-4px) rotate(8deg)}}
+  .mem{margin:-4px 0 10px;color:var(--txt);opacity:.85;font-size:14px;font-weight:600}
   .tt{margin-top:10px;color:var(--mut);font-size:13px}
   .tt b{color:var(--txt);font-variant-numeric:tabular-nums}
   .winner{display:none;text-align:center;margin:0 0 18px;padding:14px;border-radius:16px;font-weight:900;font-size:20px;background:linear-gradient(90deg,#f59e0b30,#fde68a18);border:1px solid #f59e0b}
@@ -296,7 +297,7 @@
     TEAMS.forEach(function(t){
       var n = count(t.id), pills = "";
       for(var i=0;i<N;i++) pills += '<i class="pl'+(i<n?" on":"")+'"></i>';
-      h += '<div class="team" style="--c:'+t.color+'"><div class="th"><span class="tn">'+t.name+'</span><span class="tc">'+n+' / '+N+'</span></div>'+
+      h += '<div class="team" style="--c:'+t.color+'"><div class="th"><span class="tn">'+t.name+'</span><span class="tc">'+n+' / '+N+'</span></div>'+(t.members?'<div class="mem">'+t.members.join(" · ")+'</div>':"")+
            '<div class="pills">'+pills+'<span class="cup'+(n===N?" on":"")+'">🏆</span></div>'+
            '<div class="tt" data-tt="'+t.id+'"></div></div>';
     });

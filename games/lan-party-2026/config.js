@@ -10,8 +10,8 @@ window.LAN_CONFIG = {
   locked: true,
 
   teams: [
-    { id: "team1", name: "Team 1", color: "#22d3ee" },
-    { id: "team2", name: "Team 2", color: "#f472b6" }
+    { id: "team1", name: "Team 1", color: "#22d3ee", members: ["Leon", "Gerrit", "Finn"] },
+    { id: "team2", name: "Team 2", color: "#f472b6", members: ["David", "Silas", "Maxim"] }
   ],
 
   // Hürden in Reihenfolge. group "start" = feste Reihenfolge, group "cut" = nach dem Cut beliebige Reihenfolge.
