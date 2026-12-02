@@ -42,7 +42,9 @@
   /* Countdown */
   #pre{display:none}
   body.pre #pre{display:block}
-  body.pre #live{display:none}
+  #teamsView{display:none}
+  body.v-teams #live,body.v-teams #pre{display:none}
+  body.v-teams #teamsView{display:block}
   .cdw{display:flex;justify-content:center;gap:clamp(6px,2vw,22px);margin:26px 0 8px;flex-wrap:nowrap}
   .u{flex:1;max-width:210px;min-width:0;text-align:center;padding:clamp(12px,3vw,28px) 4px clamp(10px,2vw,18px);border-radius:22px;border:1px solid rgba(167,139,250,.4);
      background:linear-gradient(180deg,rgba(30,38,72,.85),rgba(10,14,30,.9));box-shadow:0 0 40px rgba(99,102,241,.22),inset 0 0 30px rgba(99,102,241,.1);position:relative;overflow:hidden}
@@ -177,6 +179,38 @@
   .b1{background:#3b82f6;color:#fff!important}.b2{background:#26304a}.bm2{background:var(--c);color:#06101a!important}
   .btn{flex:none;padding:10px 18px;background:#f59e0b;color:#1a1200!important}
 
+
+  /* Details, Tabs, Flaggen, Finale, Teams-Ansicht */
+  .mid{cursor:pointer}
+  .hint{margin-top:6px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#93c5fd}
+  .det{grid-column:1 / -1;grid-row:2;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .dc{background:rgba(10,14,28,.7);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+  .dc h4{margin:0 0 6px;font-family:var(--disp);font-weight:400;font-size:22px;letter-spacing:.1em}
+  .dc p{margin:0 0 8px;font-size:14px;line-height:1.5;color:#dbe4ff}
+  .dc p.dyn{font-weight:700}
+  .tabs{display:flex;gap:8px;justify-content:center;margin:14px 0 0}
+  .tab{appearance:none;font:inherit;font-weight:800;font-size:14px;color:var(--mut);padding:9px 20px;border-radius:99px;border:1px solid var(--line);background:#ffffff0a;cursor:pointer}
+  .tab.on{color:#06101a;background:linear-gradient(90deg,var(--t1),var(--t2));border-color:transparent}
+  .fl{appearance:none;font:inherit;font-weight:900;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:#1b2447;color:var(--txt);cursor:pointer;line-height:1}
+  .fl:disabled{opacity:.35;cursor:default}
+  .chip .sep{color:var(--mut)}
+  .cut.fin b{background:#ef444422;border-color:#ef4444;color:#fca5a5}
+  .grp.fin{border-color:#ef444466;box-shadow:0 0 40px #ef444422 inset}
+  .badge.fin{color:#fca5a5;border-color:#ef4444}
+  .tv{max-width:1000px;margin:12px auto}
+  .tv svg{width:100%;height:auto;display:block;overflow:visible}
+  .fig{animation:figbob 2.6s ease-in-out infinite}
+  @keyframes figbob{50%{transform:translateY(-7px)}}
+  .bolt{animation:flick 1.4s steps(1) infinite;transform-origin:50% 50%}
+  @keyframes flick{0%{opacity:1}7%{opacity:.55}10%{opacity:1}55%{opacity:1}58%{opacity:.7}61%{opacity:1}}
+  .svt{font-family:var(--disp);font-size:58px;letter-spacing:.06em}
+  .svn{font-size:21px;font-weight:800;fill:#eaf0ff;text-anchor:middle}
+  .tcards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
+  .tcard{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:18px;padding:14px 16px}
+  .tcard h3{margin:0 0 4px;font-family:var(--disp);font-weight:400;font-size:34px;letter-spacing:.06em;color:var(--c)}
+  .tcard p{margin:2px 0;color:#dbe4ff;font-size:15px}
+  @media (max-width:860px){.det{grid-template-columns:1fr;grid-row:3}.tcards{grid-template-columns:1fr}.svt{font-size:50px}}
+
   /* Siegesfeier */
   #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:80}
   .cel{position:fixed;inset:0;z-index:75;display:none;place-items:center;text-align:center;padding:20px;overflow:hidden;
@@ -245,6 +279,7 @@
       <button class="snd" id="snd">🔇 Sound aus</button>
     </div>
     <div class="demo" id="demo">Demo-Modus: Der Stand wird nur auf diesem Gerät gespeichert.</div>
+    <nav class="tabs"><button class="tab on" data-v="race">🏁 Rennen</button><button class="tab" data-v="teams">⚡ Teams</button></nav>
   </header>
 
   <!-- Vor dem Start: Countdown + Spiele -->
@@ -256,7 +291,6 @@
       <div class="u s"><b id="cdS">00</b><span>Sek</span></div>
     </div>
     <div class="tag">DER START RÜCKT NÄHER</div>
-    <div class="teaser"><h2>Die Spiele</h2><div class="tg" id="tg"></div></div>
   </section>
 
   <!-- Nach dem Start: Balken, Zeitstrahl -->
@@ -266,6 +300,8 @@
     <section class="tl" id="tl"></section>
     <section class="sumbox"><h2>⏱ ZEITEN IM VERGLEICH</h2><div id="sum"></div></section>
   </section>
+
+  <section id="teamsView" class="tv"></section>
 
   <footer>
     Die Zeit pro Hürde zählt ab der vorherigen Hürde (die erste ab Start um 20:00 Uhr).<br>
@@ -311,7 +347,7 @@
   var START = TEST ? Date.now() + TEST * 1000 : Date.parse(C.startAt);
   var LS = "lan_" + KEY + (TEST ? "_test" : "");
   var LOCKED = !!C.locked;
-  var state = {}, lastJson = null, prevDone = null, phase = null, lastNum = null, lastCount = {}, lastSec = null;
+  var OPEN = {}, state = {}, lastJson = null, prevDone = null, phase = null, lastNum = null, lastCount = {}, lastSec = null;
   var $ = function(id){ return document.getElementById(id); };
   var pad = function(n){ return (n < 10 ? "0" : "") + n; };
   var clock = function(ts){ var d = new Date(ts); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
@@ -377,6 +413,7 @@
 
   /* ---------- Berechnungen ---------- */
   function done(team, id){ return state[team] && state[team][id]; }
+  function flagsOf(team){ return (state.flags && +state.flags[team]) || 0; }
   function who(team, id){ return state.who && state.who[team] && state.who[team][id]; }
   function count(team){ return STAGES.filter(function(s){ return done(team, s.id); }).length; }
   function finishTs(team){ return Math.max.apply(null, STAGES.map(function(s){ return done(team, s.id) || 0; })); }
@@ -397,13 +434,13 @@
   }
 
   /* ---------- Darstellung ---------- */
-  function stageBadge(s){ return s.group === "solo" ? '<span class="badge solo">Einer reicht</span>' : s.group === "free" ? '<span class="badge free">Beliebige Reihenfolge</span>' : '<span class="badge fixed">Feste Reihenfolge</span>'; }
+  function stageBadge(s){ return s.group === "final" ? '<span class="badge fin">Finale</span>' : s.group === "solo" ? '<span class="badge solo">Einer reicht</span>' : s.group === "free" ? '<span class="badge free">Beliebige Reihenfolge</span>' : '<span class="badge fixed">Feste Reihenfolge</span>'; }
   function icon(s){ return s.img ? '<img src="' + s.img + '" alt="">' : s.emoji; }
 
   function buildBars(){
     var race = $("race"); if(race.children.length) return;
-    var cutAt = STAGES.filter(function(s){ return s.group === "fixed"; }).length;
-    var ticks = ""; for(var i = 1; i < N; i++) ticks += '<span class="tick' + (i === cutAt ? " cut" : "") + '" style="left:' + (i / N * 100) + '%"></span>';
+    var hasFin = STAGES[N - 1].group === "final", cutAt = STAGES.filter(function(s){ return s.group === "fixed"; }).length;
+    var ticks = ""; for(var i = 1; i < N; i++) ticks += '<span class="tick' + ((i === cutAt || (hasFin && i === N - 1)) ? " cut" : "") + '" style="left:' + (i / N * 100) + '%"></span>';
     race.innerHTML = C.teams.map(function(t){
       return '<div class="bar" id="bar_' + t.id + '" style="--c:' + t.color + '"><div class="bh"><span class="bn"></span><span class="bm"></span><span class="bc"></span></div>' +
         '<div class="track"><div class="clip"><div class="fill"></div></div><div class="head"></div>' + ticks + '<span class="cup">🏆</span></div><div class="tt" data-tt="' + t.id + '"></div></div>';
@@ -433,7 +470,6 @@
     var TM = TEAMS(), D = {}; TM.forEach(function(t){ D[t.id] = durs(t.id); });
     var S = standing();
     $("wrap").classList.toggle("locked", LOCKED || phase === "pre");
-    $("tg").innerHTML = STAGES.map(function(s){ return '<div class="tc"><div class="ico">' + icon(s) + '</div><div><div class="ttl">' + esc(s.title) + '</div><div class="sub">' + esc(s.sub) + '</div>' + stageBadge(s) + '</div></div>'; }).join("");
     updateBars();
 
     var w = $("winner");
@@ -453,10 +489,12 @@
     var fr = block("free"), so = block("solo");
     if(fr.length) out += '<div class="cut"><b>✂️ CUT</b><p>Ab hier ist die Reihenfolge beliebig</p></div><div class="grp">' + rows(fr) + '</div>';
     if(so.length) out += '<div class="cut solo"><b>👤 EINER REICHT</b><p>Hier muss nur ein Mitglied des Teams das Spiel schaffen</p></div><div class="grp solo">' + rows(so) + '</div>';
+    var fi = block("final"); if(fi.length) out += '<div class="cut fin"><b>🏁 DAS FINALE</b><p>Das letzte Spiel entscheidet</p></div><div class="grp fin">' + rows(fi) + '</div>';
     out += '<div class="final"><div class="box"><div class="big">🏆</div><div class="ttl">Sieg</div><div class="sub">' +
            (S.winner ? esc(S.winner.name) + " hat gewonnen" : "Wer zuerst alle Hürden schafft, gewinnt") + '</div></div></div>';
     $("tl").innerHTML = out;
     $("sum").innerHTML = summary(D, TM);
+    renderTeams();
 
     // Pop-Effekt für neu geschaffte Hürden
     var now = {};
@@ -479,10 +517,11 @@
     var fast = ts && d != null && od != null && s.group !== "solo" && od - d >= 1000;
     var nx = !ts && s.group === "fixed" && nextFixed(t.id) === s.id && phase === "live";
     var by = who(t.id, s.id);
+    var extra = s.flagsFrom ? '<span class="st" style="color:var(--gold)">Ziel: ' + ((s.goalBase || 0) + flagsOf(t.id)) + ' Kuchenstücke</span>' : "";
     return '<button class="pn ' + side + (ts ? " done" : "") + (fast ? " fast" : "") + (nx ? " next" : "") + '" style="--c:' + t.color + '" data-team="' + t.id + '" data-stage="' + s.id + '">' +
       '<span class="nm">' + (ts ? "✓ " : "") + esc(t.name) + '</span>' +
       (ts ? '<span class="du">' + dur(d) + '</span><span class="at">' + (by ? "geschafft von " + esc(by) + " · " : "geschafft um ") + clock(ts) + ' Uhr</span>'
-          : '<span class="st">' + (nx ? "als nächstes" : "offen") + '</span><span class="st" style="font-size:11px">tippen = geschafft</span>') + '</button>';
+          : '<span class="st">' + (nx ? "als nächstes" : "offen") + '</span><span class="st" style="font-size:11px">tippen = geschafft</span>' + extra) + '</button>';
   }
   function gap(s, D, TM){
     var a = TM[0], b = TM[1], da = D[a.id][s.id], db = D[b.id][s.id], ha = !!done(a.id, s.id), hb = !!done(b.id, s.id);
@@ -491,13 +530,27 @@
     if(ha && hb && s.group !== "solo"){ var diff = Math.abs(da - db), win = da < db ? a : b; txt += diff < 1000 ? '<span class="w">Gleichstand</span>' : '<span class="w">⚡ ' + esc(win.name) + ' schneller um ' + dur(diff) + '</span>'; }
     return '<div class="gap"><span class="chip">⏱ ' + txt + '</span></div>';
   }
-  function row(s, i, D, TM){
-    var both = TM.every(function(t){ return done(t.id, s.id); });
-    var go = s.url ? '<a class="go" href="' + esc(s.url) + '" target="_blank" rel="noopener">Spiel öffnen ↗</a>' : "";
-    return '<div class="row' + (both ? " bothdone" : "") + '">' + panel(TM[0], s, "l", D) +
-      '<div class="mid"><span class="num">' + (i + 1) + '</span><div class="ico">' + icon(s) + '</div><div><div class="ttl">' + esc(s.title) + '</div><div class="sub">' + esc(s.sub) + '</div>' + go + '</div></div>' +
-      panel(TM[1], s, "r", D) + '</div>' + gap(s, D, TM);
+  function det(s, TM){
+    var h = '<div class="det"><div class="dc"><h4>🚀 Spielstart</h4><p>' + esc(s.start || "Folgt noch.") + '</p>' +
+      (s.url ? '<a class="go" href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.urlLabel || "Spiel öffnen ↗") + '</a>' : "") + '</div>' +
+      '<div class="dc"><h4>🏆 So gewinnt ihr</h4><p>' + esc(s.goal || "Folgt noch.") + '</p>';
+    if(s.flagsFrom) h += TM.map(function(t){ var f = flagsOf(t.id), base = s.goalBase || 0; return '<p class="dyn" style="color:' + t.color + '">' + esc(t.name) + ': ' + base + ' + ' + f + ' = ' + (base + f) + ' Kuchenstücke gleichzeitig</p>'; }).join("");
+    return h + '</div></div>';
   }
+  function flagsGap(TM){
+    var dis = (LOCKED || phase !== "live") ? " disabled" : "";
+    var chips = TM.map(function(t){ return '<span style="color:' + t.color + '">' + esc(t.name) + '</span> <button class="fl" data-fl="' + t.id + '" data-d="-1"' + dis + '>−</button><b>' + flagsOf(t.id) + '</b><button class="fl" data-fl="' + t.id + '" data-d="1"' + dis + '>+</button>'; }).join('<span class="sep">·</span>');
+    return '<div class="gap"><span class="chip">🚩 Verlorene Flaggen: ' + chips + '</span></div>';
+  }
+  function row(s, i, D, TM){
+    var both = TM.every(function(t){ return done(t.id, s.id); }), open = !!OPEN[s.id];
+    var go = s.url ? '<a class="go" href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.urlLabel || "Spiel öffnen ↗") + '</a>' : "";
+    return '<div class="row' + (both ? " bothdone" : "") + '">' + panel(TM[0], s, "l", D) +
+      '<div class="mid" data-stage="' + s.id + '"><span class="num">' + (i + 1) + '</span><div class="ico">' + icon(s) + '</div><div><div class="ttl">' + esc(s.title) + '</div><div class="sub">' + esc(s.sub) + '</div>' + go +
+      '<div class="hint">' + (open ? "▴" : "▾") + ' Start und Ziel</div></div></div>' +
+      panel(TM[1], s, "r", D) + (open ? det(s, TM) : "") + '</div>' + gap(s, D, TM) + (s.flagsSource ? flagsGap(TM) : "");
+  }
+
   function summary(D, TM){
     var a = TM[0], b = TM[1], h = '<table><tr><th>Hürde</th><th style="color:' + a.color + '">' + esc(a.name) + '</th><th style="color:' + b.color + '">' + esc(b.name) + '</th></tr>';
     STAGES.forEach(function(s){
@@ -509,6 +562,62 @@
     h += '<tr class="tot"><td>Gesamtzeit</td><td class="' + (ra != null && (rb == null || ra < rb) ? "fast" : "") + '">' + dur(ra) + '</td><td class="' + (rb != null && (ra == null || rb < ra) ? "fast" : "") + '">' + dur(rb) + '</td></tr></table>';
     return h;
   }
+
+  /* ---------- Teams-Ansicht: 3 gegen 3 mit Blitz ---------- */
+  var SKIN = ["#f2c9a0", "#d9a066", "#8d5a3b", "#f5d5b8"], HAIR = ["#2b2118", "#c9852b", "#111827", "#7c3aed", "#b91c1c"];
+  function figure(x, base, col, v, name, dir){
+    var skin = SKIN[v % 4], hair = HAIR[(v + 1) % 5], k = v % 3, g = "";
+    g += '<g transform="translate(' + x + ',' + base + ')"><ellipse cx="0" cy="4" rx="50" ry="10" fill="#000" opacity=".4"/><g class="fig" style="animation-delay:' + (v * .37) + 's">';
+    g += '<rect x="-27" y="-72" width="21" height="72" rx="9" fill="#1e293b"/><rect x="6" y="-72" width="21" height="72" rx="9" fill="#1e293b"/>';
+    g += '<rect x="-32" y="-9" width="28" height="13" rx="6" fill="#e5e7eb"/><rect x="4" y="-9" width="28" height="13" rx="6" fill="#e5e7eb"/>';
+    g += '<path d="M' + (-dir * 30) + ',-146 Q' + (-dir * 50) + ',-118 ' + (-dir * 32) + ',-94" stroke="' + col + '" stroke-width="19" stroke-linecap="round" fill="none"/>';
+    g += '<path d="M-41,-70 Q-46,-150 -22,-164 L22,-164 Q46,-150 41,-70 Z" fill="' + col + '"/><path d="M-41,-70 Q-46,-150 -22,-164 L22,-164 Q46,-150 41,-70 Z" fill="url(#shade)"/>';
+    g += '<path d="M-14,-164 L0,-146 L14,-164" fill="none" stroke="#0f172a" stroke-opacity=".35" stroke-width="4"/>';
+    g += '<path d="M' + (dir * 30) + ',-148 Q' + (dir * 82) + ',-142 ' + (dir * 76) + ',-198" stroke="' + col + '" stroke-width="19" stroke-linecap="round" fill="none"/><circle cx="' + (dir * 76) + '" cy="-204" r="13" fill="' + skin + '"/>';
+    if(k === 2) g += '<rect x="-31" y="-212" width="62" height="56" rx="24" fill="' + hair + '"/>';
+    g += '<circle cx="0" cy="-188" r="27" fill="' + skin + '"/>';
+    if(k === 0) g += '<path d="M-27,-192 A27,27 0 0 1 27,-192 Q8,-208 -27,-192Z" fill="' + hair + '"/>';
+    if(k === 1) g += '<polygon points="-27,-192 -24,-226 -11,-206 0,-230 11,-206 24,-226 27,-192" fill="' + hair + '"/>';
+    if(k === 2) g += '<path d="M-27,-192 A27,27 0 0 1 27,-192 Q0,-212 -27,-192Z" fill="' + hair + '"/>';
+    g += '<path d="M-30,-192 A30,30 0 0 1 30,-192" stroke="#0f172a" stroke-width="6" fill="none"/><rect x="-36" y="-198" width="10" height="24" rx="5" fill="#0f172a"/><rect x="26" y="-198" width="10" height="24" rx="5" fill="#0f172a"/>';
+    g += '<path d="M' + (-dir * 32) + ',-178 Q' + (-dir * 36) + ',-160 ' + (-dir * 14) + ',-160" stroke="#0f172a" stroke-width="4" fill="none"/><circle cx="' + (-dir * 12) + '" cy="-160" r="5" fill="#0f172a"/>';
+    g += '<circle cx="-9" cy="-190" r="3.4" fill="#111"/><circle cx="9" cy="-190" r="3.4" fill="#111"/><path d="M-9,-176 Q0,-168 9,-176" stroke="#111" stroke-width="3.4" fill="none" stroke-linecap="round"/>';
+    g += '</g><text class="svn" x="0" y="34">' + esc(name) + '</text></g>';
+    return g;
+  }
+  function renderTeams(){
+    var TM = TEAMS(), svg = '<svg viewBox="0 0 1000 590" role="img" aria-label="Drei gegen drei, dazwischen ein Blitz">';
+    svg += '<defs><linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></linearGradient>' +
+      '<linearGradient id="boltg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#fde047"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>' +
+      '<radialGradient id="gA"><stop offset="0" stop-color="' + TM[0].color + '" stop-opacity=".38"/><stop offset="1" stop-color="' + TM[0].color + '" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="gB"><stop offset="0" stop-color="' + TM[1].color + '" stop-opacity=".38"/><stop offset="1" stop-color="' + TM[1].color + '" stop-opacity="0"/></radialGradient>' +
+      '<filter id="glow" x="-80%" y="-30%" width="260%" height="160%"><feGaussianBlur stdDeviation="16" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+    svg += '<circle cx="235" cy="340" r="330" fill="url(#gA)"/><circle cx="765" cy="340" r="330" fill="url(#gB)"/>';
+    svg += '<ellipse cx="235" cy="505" rx="235" ry="34" fill="' + TM[0].color + '" opacity=".2"/><ellipse cx="765" cy="505" rx="235" ry="34" fill="' + TM[1].color + '" opacity=".2"/>';
+    svg += '<text class="svt" x="235" y="78" text-anchor="middle" fill="' + TM[0].color + '">' + esc(TM[0].name.toUpperCase()) + '</text><text class="svt" x="765" y="78" text-anchor="middle" fill="' + TM[1].color + '">' + esc(TM[1].name.toUpperCase()) + '</text>';
+    var xs = [[100, 505], [232, 535], [364, 505]];
+    TM.forEach(function(t, ti){
+      for(var i = 0; i < 3; i++){
+        var x = ti === 0 ? xs[i][0] : 1000 - xs[i][0], y = xs[i][1];
+        var j = ti === 0 ? i : 2 - i; svg += figure(x, y, t.color, i + ti * 2, t.members[j] || ("Spieler " + (j + 1)), ti === 0 ? 1 : -1);
+      }
+    });
+    svg += '<g class="bolt"><polygon points="568,14 436,290 514,290 450,578 618,238 528,238 612,14" fill="#fbbf24" filter="url(#glow)" opacity=".95"/>' +
+      '<polygon points="568,14 436,290 514,290 450,578 618,238 528,238 612,14" fill="url(#boltg)" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></g>';
+    svg += '<text x="520" y="170" text-anchor="middle" style="font-family:var(--disp);font-size:78px;letter-spacing:.06em" fill="#fff" stroke="#0b1020" stroke-width="8" paint-order="stroke">VS</text>';
+    svg += '</svg>';
+    var cards = TM.map(function(t){
+      return '<div class="tcard" style="--c:' + t.color + '"><h3>' + esc(t.name) + '</h3><p>' + (t.members.length ? esc(t.members.join(" · ")) : "Mitglieder noch offen") + '</p><p style="color:var(--mut);font-size:13px">' + count(t.id) + ' von ' + N + ' Hürden geschafft</p></div>';
+    }).join("");
+    $("teamsView").innerHTML = svg + '<div class="tcards">' + cards + '</div>';
+  }
+  function setView(v){
+    document.body.classList.toggle("v-teams", v === "teams");
+    Array.prototype.forEach.call(document.querySelectorAll(".tab"), function(b){ b.classList.toggle("on", b.dataset.v === v); });
+    if(v === "teams") history.replaceState(null, "", "#teams"); else if(location.hash === "#teams") history.replaceState(null, "", location.pathname + location.search);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".tab"), function(b){ b.onclick = function(){ setView(b.dataset.v); }; });
+  if(location.hash === "#teams") setView("teams");
 
   /* ---------- Siegesfeier ---------- */
   function checkCelebrate(S){
@@ -589,6 +698,10 @@
 
   /* ---------- Bedienung ---------- */
   $("tl").addEventListener("click", function(e){
+    var mid = e.target.closest(".mid");
+    if(mid && !e.target.closest("a")){ OPEN[mid.dataset.stage] = !OPEN[mid.dataset.stage]; render(); return; }
+    var fb = e.target.closest("button.fl");
+    if(fb){ if(LOCKED || phase !== "live" || fb.disabled) return; var tm = fb.dataset.fl, nn = Math.max(0, flagsOf(tm) + parseInt(fb.dataset.d, 10)); setPath(["flags", tm], nn, nn); return; }
     var b = e.target.closest("button.pn"); if(!b || LOCKED || phase !== "live") return;
     var team = b.dataset.team, stage = b.dataset.stage, st = stageById(stage), t = teamById(team);
     if(done(team, stage)){
