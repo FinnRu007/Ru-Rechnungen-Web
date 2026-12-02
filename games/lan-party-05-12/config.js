@@ -60,7 +60,7 @@ window.LAN_CONFIG = {
     { id: "farmer", group: "solo", title: "The Farmer Was Replaced", sub: "Programmieren und Farm automatisieren", emoji: "🌾", img: "",
       url: "https://store.steampowered.com/app/2060160/The_Farmer_Was_Replaced/", urlLabel: "Download (Steam) ↗",
       start: "Das Spiel herunterladen und installieren.",
-      goal: "Nur einer im Team muss es schaffen. Das wird irgendwann nebenbei gespielt. Die genaue Aufgabe folgt noch." },
+      goal: "Einer aus dem Team muss einen Kürbis haben. Das wird irgendwann nebenbei gespielt." },
     { id: "league", group: "final", title: "League of Legends", sub: "Das große Finale", emoji: "🛡️", img: "assets/lol.png", url: "",
       start: "League of Legends starten.",
       goal: "Gewinnt ein League-Spiel." }
