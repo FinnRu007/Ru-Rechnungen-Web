@@ -19,6 +19,18 @@
 
 const GAMES = [
   {
+    name: "LAN-Party 05.12.2026",
+    ordner: "lan-party-05-12",
+    status: "Neu",
+    genre: "Live-Turnier",
+    beschreibung:
+      "Countdown bis zum Start, zwei Teams und zwei Balken, die mit jeder geschafften Hürde vorrücken. " +
+      "Spiele in fester oder beliebiger Reihenfolge, manche muss nur einer im Team schaffen. " +
+      "Der Stand wird live für alle angezeigt, am Ende gibt es eine große Siegesshow.",
+    steuerung: "Handy oder Browser · Hürden per Tipp abhaken",
+    cover: "assets/learntofly.png",
+  },
+  {
     name: "Rexi will fliegen",
     ordner: "rexi-will-fliegen",
     status: "Neu",
@@ -35,7 +47,7 @@ const GAMES = [
   {
     name: "LAN-Party 28.11.2026",
     ordner: "lan-party-2026",
-    status: "Aktiv",
+    status: "Beendet",
     genre: "Live-Turnier",
     beschreibung:
       "Zwei Teams, ein Zeitstrahl voller Minigames. Wer zuerst alle Hürden schafft, gewinnt. " +
