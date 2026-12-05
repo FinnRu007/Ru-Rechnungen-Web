@@ -9,7 +9,7 @@ Die Seite ist dann unter https://ru-services.de/games/lan-party-05-12/ erreichba
 ## Einstellungen (config.js)
 - `startAt`: Zeitpunkt, an dem der Countdown endet
 - `teams`: Voreinstellung, Namen und Mitglieder kann jeder auf der Seite unter "Teams bearbeiten" ändern
-- `stages`: Spiele. `group` ist `fixed` (feste Reihenfolge), `free` (beliebig) oder `solo` (einer im Team reicht)
+- `stages`: Spiele in der Reihenfolge der Anzeige. `group` ist `fixed` (feste Reihenfolge), `free` (beliebig), `solo` (einer im Team reicht) oder `final` (Finale)
 - `locked: true` sperrt die Seite nach der LAN-Party (nur noch Ansicht)
 
 ## Testen
