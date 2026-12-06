@@ -14,3 +14,9 @@ Die Seite ist dann unter https://ru-services.de/games/lan-party-05-12/ erreichba
 
 ## Testen
 `index.html?test=20` startet den Countdown lokal in 20 Sekunden, ohne etwas zu speichern.
+
+## Neu (nach der LAN-Party 05.12.)
+- `manualStart`, `countdownSec`: Start per Knopf statt per Uhrzeit (hier aus, Vorlage siehe `games/lan-party-vorlage/`)
+- Pause-Knopf: hält die Zeit für alle an
+- `ignore`: Hürden, die nicht zählen sollen
+- `endAt`: fester Endzeitpunkt, wenn `locked: true`

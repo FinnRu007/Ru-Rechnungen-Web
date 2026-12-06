@@ -18,6 +18,10 @@ window.LAN_CONFIG = {
   // Zeitpunkt, an dem die Zeit angehalten wird (leer = Zeit der letzten geschafften Hürde)
   endAt: "",
 
+  // Hürden, die nicht zählen sollen (aus Versehen abgehakt). Format "teamid|stageid".
+  // League of Legends: Team 2 hat es nicht geschafft, der Haken war ein Versehen.
+  ignore: ["team2|league"],
+
   // Teams stehen noch nicht fest. Namen und Mitglieder kann jeder auf der Seite
   // unter "Teams bearbeiten" eintragen. Hier nur die Voreinstellung.
   teams: [

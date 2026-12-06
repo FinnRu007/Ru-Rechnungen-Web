@@ -276,6 +276,7 @@
     <div class="meta">
       <span class="live"><span class="dot" id="dot"></span><span id="liveTxt">verbinde …</span></span>
       <span class="clock" id="clock" style="display:none">⏱ 0:00</span>
+      <button class="snd" id="pauseBtn" style="display:none">⏸ Pause</button>
       <button class="snd" id="snd">🔇 Sound aus</button>
     </div>
     <div class="demo" id="demo">Demo-Modus: Der Stand wird nur auf diesem Gerät gespeichert.</div>
@@ -290,11 +291,13 @@
       <div class="u"><b id="cdM">00</b><span>Min</span></div>
       <div class="u s"><b id="cdS">00</b><span>Sek</span></div>
     </div>
-    <div class="tag">DER START RÜCKT NÄHER</div>
+    <div class="tag" id="preTag">DER START RÜCKT NÄHER</div>
+    <div style="text-align:center;margin:-8px 0 26px"><button class="snd" id="startBtn" style="display:none;font-size:20px;padding:14px 34px;cursor:pointer">▶ LAN-Party starten</button></div>
   </section>
 
   <!-- Nach dem Start: Balken, Zeitstrahl -->
   <section id="live">
+    <div class="demo" id="pauseBar" style="max-width:none;text-align:center;font-weight:800;font-size:15px"></div>
     <section class="race" id="race"></section>
     <div class="winner" id="winner"></div>
     <section class="tl" id="tl"></section>
@@ -304,7 +307,7 @@
   <section id="teamsView" class="tv"></section>
 
   <footer>
-    Die Zeit pro Hürde zählt ab der vorherigen Hürde (die erste ab Start um 20:00 Uhr).<br>
+    Die Zeit pro Hürde zählt ab der vorherigen Hürde (die erste ab dem Start). Pausen zählen nicht mit.<br>
     <a id="editTeams">Teams bearbeiten</a>
   </footer>
 </div>
@@ -344,13 +347,16 @@
   var TEST = parseInt(params.get("test") || "0", 10);          // Testmodus: Countdown in X Sekunden, nur lokal
   var FB = TEST ? "" : (C.firebaseUrl || "").replace(/\/+$/, "");
   var KEY = C.dbKey || "lan2026";
-  var START = TEST ? Date.now() + TEST * 1000 : Date.parse(C.startAt);
+  var MANUAL = !!C.manualStart && !TEST;                         // true = Start per Knopf, nicht per Uhrzeit
+  var CDMS = ((C.countdownSec || 10) * 1000) + 500;               // Länge des Countdowns nach dem Startknopf
+  var START = TEST ? Date.now() + TEST * 1000 : (MANUAL ? 0 : Date.parse(C.startAt));
+  var IGN = {}; (C.ignore || []).forEach(function(x){ IGN[x] = 1; }); // z. B. "team2|league": Hürde wird ignoriert
   var LS = "lan_" + KEY + (TEST ? "_test" : "");
   var LOCKED = !!C.locked;
   var OPEN = {}, state = {}, lastJson = null, prevDone = null, phase = null, lastNum = null, lastCount = {}, lastSec = null;
   var $ = function(id){ return document.getElementById(id); };
   var pad = function(n){ return (n < 10 ? "0" : "") + n; };
-  var clock = function(ts){ var d = new Date(ts); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+  var clock = function(ts){ var d = new Date(R(ts)); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
   function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   function dur(ms){ if(ms == null) return "–"; if(ms < 0) return "−" + dur(-ms); var s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? h + ":" + pad(m) + ":" + pad(x) : m + ":" + pad(x); }
   function stageById(id){ return STAGES.filter(function(s){ return s.id === id; })[0]; }
@@ -412,7 +418,21 @@
   function confirmDlg(title, text, fn){ ask(title, text, [{ t: "Abbrechen" }, { t: "OK", c: "b1", f: fn }]); }
 
   /* ---------- Berechnungen ---------- */
-  function done(team, id){ return state[team] && state[team][id]; }
+  function computeStart(){
+    if(TEST || !MANUAL) return;
+    var p = state.ctl && +state.ctl.pressedAt;
+    START = p ? p + CDMS : 0;
+  }
+  // Pausen: Liste aus {a: von, b: bis (leer = läuft noch)}
+  function pauses(){
+    var o = (state.ctl && state.ctl.pauses) || {};
+    return Object.keys(o).map(function(k){ return { a: +o[k].a, b: o[k].b ? +o[k].b : null }; }).filter(function(p){ return p.a; }).sort(function(x, y){ return x.a - y.a; });
+  }
+  function paused(){ var p = pauses(); return p.length > 0 && p[p.length - 1].b == null; }
+  // Echtzeit → Spielzeit (ohne Pausen) und zurück
+  function G(ts){ var off = 0; pauses().forEach(function(p){ if(ts > p.a) off += Math.min(p.b == null ? Infinity : p.b, ts) - p.a; }); return ts - off; }
+  function R(g){ var off = 0, now = Date.now(); pauses().forEach(function(p){ if(g + off > p.a) off += (p.b == null ? now : p.b) - p.a; }); return g + off; }
+  function done(team, id){ if(IGN[team + "|" + id]) return 0; var v = state[team] && state[team][id]; return v ? G(+v) : 0; }
   function flagsOf(team){ return (state.flags && +state.flags[team]) || 0; }
   function who(team, id){ return state.who && state.who[team] && state.who[team][id]; }
   function count(team){ return STAGES.filter(function(s){ return done(team, s.id); }).length; }
@@ -469,7 +489,8 @@
     $("h1").textContent = C.title || "LAN-Party"; $("date").textContent = C.dateLabel || "";
     var TM = TEAMS(), D = {}; TM.forEach(function(t){ D[t.id] = durs(t.id); });
     var S = standing();
-    $("wrap").classList.toggle("locked", LOCKED || phase === "pre");
+    computeStart();
+    $("wrap").classList.toggle("locked", LOCKED || phase === "pre" || phase === "wait" || paused());
     updateBars();
 
     var w = $("winner");
@@ -543,7 +564,7 @@
     return h + '</div></div>';
   }
   function flagsGap(TM){
-    var dis = (LOCKED || phase !== "live") ? " disabled" : "";
+    var dis = (LOCKED || phase !== "live" || paused()) ? " disabled" : "";
     var chips = TM.map(function(t){ return '<span style="color:' + t.color + '">' + esc(t.name) + '</span> <button class="fl" data-fl="' + t.id + '" data-d="-1"' + dis + '>−</button><b>' + flagsOf(t.id) + '</b><button class="fl" data-fl="' + t.id + '" data-d="1"' + dis + '>+</button>'; }).join('<span class="sep">·</span>');
     return '<div class="gap"><span class="chip">🚩 Verlorene Flaggen: ' + chips + '</span></div>';
   }
@@ -651,7 +672,11 @@
 
   /* ---------- Phasen, Countdown, laufende Uhren ---------- */
   function applyPhase(){
-    document.body.classList.toggle("pre", phase === "pre");
+    document.body.classList.toggle("pre", phase === "pre" || phase === "wait");
+    $("pre").classList.toggle("wait", phase === "wait");
+    $("startBtn").style.display = (phase === "wait" && !LOCKED) ? "inline-block" : "none";
+    document.querySelector(".cdw").style.display = phase === "wait" ? "none" : "";
+    $("preTag").textContent = phase === "wait" ? "BEREIT? DANN STARTEN" : "DER START RÜCKT NÄHER";
     if(phase !== "pre") $("final").classList.remove("on");
     render();
   }
@@ -683,28 +708,35 @@
   }
   // Nach dem Sperren läuft keine Zeit mehr: Stand wird auf den Endzeitpunkt eingefroren
   function nowTs(){
-    if(!LOCKED) return Date.now();
+    if(!LOCKED) return G(Date.now());
     var m = START;
     TEAMS().forEach(function(t){ m = Math.max(m, lastTs(t.id)); });
     return C.endAt ? Date.parse(C.endAt) : m;
   }
   function liveTick(){
-    var now = nowTs(), TM = TEAMS(), S = standing(), cl = $("clock");
+    var now = nowTs(), TM = TEAMS(), S = standing(), cl = $("clock"), pz = paused() && !LOCKED;
     if(phase === "live"){
       var end = S.fin.length === TM.length ? Math.max.apply(null, S.fin.map(function(t){ return finishTs(t.id); })) : now;
-      cl.style.display = "inline-block"; cl.textContent = "⏱ " + dur(Math.max(0, end - START));
+      cl.style.display = "inline-block"; cl.textContent = (pz ? "⏸ " : "⏱ ") + dur(Math.max(0, end - START));
     } else cl.style.display = "none";
+    var pb = $("pauseBtn"), allDone = S.fin.length === TM.length;
+    pb.style.display = (phase === "live" && !LOCKED && !allDone) ? "inline-block" : "none";
+    pb.textContent = pz ? "▶ Weiter" : "⏸ Pause";
+    var bar = $("pauseBar");
+    if(pz && phase === "live"){ var pl = pauses(); bar.style.display = "block"; bar.textContent = "⏸ PAUSE seit " + clock(G(pl[pl.length - 1].a)) + " Uhr. Die Zeit steht, abhaken ist gesperrt."; }
+    else bar.style.display = "none";
     TM.forEach(function(t){
       var el = document.querySelector('[data-tt="' + t.id + '"]'); if(!el) return;
-      if(phase !== "live") el.innerHTML = "Startet um " + clock(START) + " Uhr";
+      if(phase !== "live") el.innerHTML = phase === "wait" ? "Wartet auf den Start" : "Startet um " + clock(START) + " Uhr";
       else if(count(t.id) === N) el.innerHTML = "Im Ziel nach <b>" + dur(finishTs(t.id) - START) + "</b> 🏁";
       else el.innerHTML = "Seit letzter Hürde: <b>" + dur(now - lastTs(t.id)) + "</b>";
     });
   }
   function tick(){
-    var left = START - Date.now(), ph = left > 0 ? "pre" : "live";
+    computeStart();
+    var left = START - Date.now(), ph = (MANUAL && !START) ? "wait" : (left > 0 ? "pre" : "live");
     if(ph !== phase){ var was = phase; phase = ph; applyPhase(); if(was === "pre" && ph === "live") goAnim(); }
-    if(phase === "pre") updateCountdown(left); else liveTick();
+    if(phase === "pre") updateCountdown(left); else if(phase === "live") liveTick(); else { $("clock").style.display = "none"; $("pauseBtn").style.display = "none"; $("pauseBar").style.display = "none"; }
   }
   setInterval(tick, 250);
 
@@ -713,8 +745,8 @@
     var mid = e.target.closest(".mid");
     if(mid && !e.target.closest("a")){ OPEN[mid.dataset.stage] = !OPEN[mid.dataset.stage]; render(); return; }
     var fb = e.target.closest("button.fl");
-    if(fb){ if(LOCKED || phase !== "live" || fb.disabled) return; var tm = fb.dataset.fl, nn = Math.max(0, flagsOf(tm) + parseInt(fb.dataset.d, 10)); setPath(["flags", tm], nn, nn); return; }
-    var b = e.target.closest("button.pn"); if(!b || LOCKED || phase !== "live") return;
+    if(fb){ if(LOCKED || phase !== "live" || paused() || fb.disabled) return; var tm = fb.dataset.fl, nn = Math.max(0, flagsOf(tm) + parseInt(fb.dataset.d, 10)); setPath(["flags", tm], nn, nn); return; }
+    var b = e.target.closest("button.pn"); if(!b || LOCKED || phase !== "live" || paused()) return;
     var team = b.dataset.team, stage = b.dataset.stage, st = stageById(stage), t = teamById(team);
     if(done(team, stage)){
       confirmDlg("Rückgängig machen?", t.name + ": " + st.title + " wieder öffnen.", function(){ setPath([team, stage], null, null); if(who(team, stage)) setPath(["who", team, stage], null, null); });
@@ -726,6 +758,15 @@
     }
     setPath([team, stage], Date.now(), SV);
   });
+  $("startBtn").onclick = function(){
+    if(LOCKED || phase !== "wait") return;
+    confirmDlg("LAN-Party starten?", "Alle sehen den Countdown und dann beginnt die Zeit.", function(){ setPath(["ctl", "pressedAt"], Date.now(), SV); });
+  };
+  $("pauseBtn").onclick = function(){
+    if(LOCKED || phase !== "live") return;
+    if(paused()){ var pl = pauses(), k = Object.keys(state.ctl.pauses).filter(function(x){ return !state.ctl.pauses[x].b; }).pop(); setPath(["ctl", "pauses", k, "b"], Date.now(), SV); return; }
+    confirmDlg("Pause machen?", "Die Zeit steht, bis jemand auf Weiter drückt.", function(){ var id = "p" + Date.now(); setPath(["ctl", "pauses", id, "a"], Date.now(), SV); });
+  };
   document.addEventListener("click", function(e){ if(e.target.id === "replay") celebrate(standing().winner); });
 
   $("editTeams").onclick = function(){
