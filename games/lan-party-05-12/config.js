@@ -13,7 +13,7 @@ window.LAN_CONFIG = {
   dateLabel: "05.12.2026",
 
   // true = LAN-Party beendet: nichts mehr abhakbar, Ergebnis nur noch Ansicht
-  locked: false,
+  locked: true,
 
   // Teams stehen noch nicht fest. Namen und Mitglieder kann jeder auf der Seite
   // unter "Teams bearbeiten" eintragen. Hier nur die Voreinstellung.

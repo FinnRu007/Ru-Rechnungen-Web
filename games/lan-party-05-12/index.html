@@ -479,6 +479,11 @@
       w.innerHTML = "🏆 " + esc(win.name) + " gewinnt die LAN-Party in " + dur(finishTs(win.id) - START) +
         '<div style="font-size:13px;color:var(--mut);font-weight:600;margin-top:4px">' + (sec ? esc(sec.name) + " im Ziel um " + clock(finishTs(sec.id)) + " (" + dur(finishTs(sec.id) - finishTs(win.id)) + " später)" : "Das andere Team ist noch unterwegs") +
         '</div><button class="btn" id="replay">🎆 Siegerehrung nochmal</button>';
+    } else if(LOCKED){
+      var cnt = TEAMS().map(function(t){ return esc(t.name) + " " + count(t.id) + " von " + N; }).join(" · ");
+      w.style.display = "block"; w.style.color = "#fde68a";
+      w.innerHTML = "🤝 Unentschieden: Die LAN-Party ist beendet" +
+        '<div style="font-size:13px;color:var(--mut);font-weight:600;margin-top:4px">Keines der Teams hat alle Hürden geschafft (' + cnt + ')</div>';
     } else w.style.display = "none";
 
     // Zeitstrahl: feste Reihenfolge, Cut, beliebige Reihenfolge, Solo-Block
@@ -491,7 +496,7 @@
     if(so.length) out += '<div class="cut solo"><b>👤 EINER REICHT</b><p>Hier muss nur ein Mitglied des Teams das Spiel schaffen</p></div><div class="grp solo">' + rows(so) + '</div>';
     var fi = block("final"); if(fi.length) out += '<div class="cut fin"><b>🏁 DAS FINALE</b><p>Das letzte Spiel entscheidet</p></div><div class="grp fin">' + rows(fi) + '</div>';
     out += '<div class="final"><div class="box"><div class="big">🏆</div><div class="ttl">Sieg</div><div class="sub">' +
-           (S.winner ? esc(S.winner.name) + " hat gewonnen" : "Wer zuerst alle Hürden schafft, gewinnt") + '</div></div></div>';
+           (S.winner ? esc(S.winner.name) + " hat gewonnen" : LOCKED ? "Unentschieden" : "Wer zuerst alle Hürden schafft, gewinnt") + '</div></div></div>';
     $("tl").innerHTML = out;
     $("sum").innerHTML = summary(D, TM);
     renderTeams();
