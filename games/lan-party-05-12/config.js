@@ -15,6 +15,9 @@ window.LAN_CONFIG = {
   // true = LAN-Party beendet: nichts mehr abhakbar, Ergebnis nur noch Ansicht
   locked: true,
 
+  // Zeitpunkt, an dem die Zeit angehalten wird (leer = Zeit der letzten geschafften Hürde)
+  endAt: "",
+
   // Teams stehen noch nicht fest. Namen und Mitglieder kann jeder auf der Seite
   // unter "Teams bearbeiten" eintragen. Hier nur die Voreinstellung.
   teams: [

@@ -681,8 +681,15 @@
     tone(523, 0, .3, "sawtooth", .12); tone(784, .15, .3, "sawtooth", .12); tone(1047, .3, 1.2, "square", .09); tone(659, .3, 1.2, "square", .07);
     setTimeout(function(){ g.classList.remove("on"); }, 3000);
   }
+  // Nach dem Sperren läuft keine Zeit mehr: Stand wird auf den Endzeitpunkt eingefroren
+  function nowTs(){
+    if(!LOCKED) return Date.now();
+    var m = START;
+    TEAMS().forEach(function(t){ m = Math.max(m, lastTs(t.id)); });
+    return C.endAt ? Date.parse(C.endAt) : m;
+  }
   function liveTick(){
-    var now = Date.now(), TM = TEAMS(), S = standing(), cl = $("clock");
+    var now = nowTs(), TM = TEAMS(), S = standing(), cl = $("clock");
     if(phase === "live"){
       var end = S.fin.length === TM.length ? Math.max.apply(null, S.fin.map(function(t){ return finishTs(t.id); })) : now;
       cl.style.display = "inline-block"; cl.textContent = "⏱ " + dur(Math.max(0, end - START));
@@ -806,7 +813,7 @@
 
   // Funken an der Spitze der Balken
   setInterval(function(){
-    if(document.hidden || phase !== "live") return;
+    if(document.hidden || phase !== "live" || LOCKED) return;
     TEAMS().forEach(function(t){
       var n = count(t.id); if(!n || n === N) return;
       var bar = $("bar_" + t.id); if(!bar) return;
