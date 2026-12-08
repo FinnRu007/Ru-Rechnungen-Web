@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2a5c"/><stop offset="1" stop-color="#0d1430"/></linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <g fill="#ffffff" opacity=".7"><circle cx="80" cy="60" r="2"/><circle cx="210" cy="110" r="1.5"/><circle cx="420" cy="50" r="2"/><circle cx="620" cy="90" r="1.5"/><circle cx="730" cy="40" r="2"/><circle cx="520" cy="140" r="1.2"/></g>
+  <line x1="40" y1="300" x2="760" y2="300" stroke="#3a4f8f" stroke-width="2"/>
+  <path d="M40 300 C 80 180, 120 180, 160 300 S 240 420, 280 300 S 360 200, 400 300 S 480 390, 520 300 S 600 230, 640 300 S 720 360, 760 300" fill="none" stroke="#ffd166" stroke-width="7" stroke-linecap="round"/>
+  <path d="M40 300 C 90 230, 130 230, 180 300 S 270 370, 320 300 S 410 240, 460 300 S 550 350, 600 300 S 690 270, 760 300" fill="none" stroke="#5ec8e5" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+  <line x1="400" y1="40" x2="400" y2="160" stroke="#c9d3ee" stroke-width="3"/>
+  <circle cx="400" cy="40" r="6" fill="#c9d3ee"/>
+  <circle cx="400" cy="178" r="20" fill="#ef6f6c"/>
+  <text x="400" y="455" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="56" fill="#ffffff">SchwingQuest</text>
+</svg>

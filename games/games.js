@@ -19,6 +19,18 @@
 
 const GAMES = [
   {
+    name: "SchwingQuest",
+    ordner: "schwingquest",
+    status: "Neu",
+    genre: "Lernspiel",
+    beschreibung:
+      "Lernspiel zum Uni-Fach Schwingungen: durch Welten laufen, springen und Aufgaben lösen. " +
+      "Kampf-Quiz, Formel-Schmiede, Rechen-Tore und Karteikarten am Lagerfeuer. " +
+      "Schwache Themen tauchen später wieder auf, der Fortschritt wird im Browser gespeichert.",
+    steuerung: "Tastatur · WASD bewegen, Leertaste springen",
+    cover: "cover.svg",
+  },
+  {
     name: "LAN-Party 05.12.2026",
     ordner: "lan-party-05-12",
     status: "Neu",
