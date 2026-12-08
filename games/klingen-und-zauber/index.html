@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klingen &amp; Zauber</title>
+<meta name="description" content="Koop-Browserspiel für bis zu 4 Spieler. Diese Seite leitet zum Spiel weiter, sobald der Server läuft.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  /* Feste Adresse für Klingen & Zauber. Der Server läuft auf einem eigenen PC und trägt beim
+     Start seine aktuelle Adresse in adresse.json ein. Diese Seite prüft, ob er erreichbar ist,
+     und leitet dann weiter. Sonst zeigt sie einen Wartebildschirm und prüft alle 10 Sekunden neu. */
+  @font-face{font-family:'Manrope';font-weight:800;font-display:swap;src:url('/fonts/manrope-latin-800-normal.woff2') format('woff2')}
+  @font-face{font-family:'Inter';font-weight:400;font-display:swap;src:url('/fonts/inter-latin-400-normal.woff2') format('woff2')}
+  @font-face{font-family:'Inter';font-weight:600;font-display:swap;src:url('/fonts/inter-latin-600-normal.woff2') format('woff2')}
+  :root{--bg:#120c1e;--card:#1d1530;--line:#3a2c5c;--ink:#f1ecff;--soft:#b4a8d6;--gold:#ffe14d;--red:#ff6b81;--green:#9dff8a}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;display:grid;place-items:center;padding:24px;font-family:'Inter',system-ui,sans-serif;color:var(--ink);
+    background:radial-gradient(ellipse at 50% 0,#3a2366 0,var(--bg) 70%) fixed;line-height:1.55}
+  .card{width:min(520px,100%);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:36px 32px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+  .icon{font-size:3.2rem;line-height:1}
+  h1{font-family:'Manrope',system-ui,sans-serif;font-weight:800;font-size:clamp(2rem,6vw,2.6rem);margin:12px 0 4px;letter-spacing:-.01em;color:var(--gold)}
+  .sub{margin:0 0 26px;color:var(--soft)}
+  .status{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600;font-size:1.1rem;min-height:1.7em}
+  .dot{width:12px;height:12px;border-radius:50%;background:var(--soft);flex:none}
+  .such .dot{animation:puls 1s ease-in-out infinite}
+  .aus .dot{background:var(--red)}
+  .an .dot{background:var(--green)}
+  .info{margin:14px 0 0;color:var(--soft);font-size:.95rem}
+  .info[hidden]{display:none}
+  button{margin-top:22px;font:inherit;font-weight:600;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:8px 18px;cursor:pointer}
+  button:hover{background:#2a1f45}
+  button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+  @keyframes puls{50%{opacity:.25}}
+  @media (prefers-reduced-motion:reduce){.such .dot{animation:none}}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="icon" aria-hidden="true">⚔️</div>
+  <h1>Klingen &amp; Zauber</h1>
+  <p class="sub">Koop-Abenteuer für bis zu 4 Spieler</p>
+  <div id="status" class="status such" role="status" aria-live="polite"><span class="dot"></span><span id="text">Suche den Server …</span></div>
+  <p id="info" class="info" hidden>Sobald der Server startet, geht es hier von selbst weiter. Du kannst die Seite einfach offen lassen.</p>
+  <button type="button" id="nochmal" hidden>Jetzt neu prüfen</button>
+</main>
+<script>
+(function () {
+  var statusEl = document.getElementById("status"), textEl = document.getElementById("text");
+  var infoEl = document.getElementById("info"), btn = document.getElementById("nochmal");
+  var timer = null, laeuft = false;
+
+  function zeige(art, text) { statusEl.className = "status " + art; textEl.textContent = text; }
+
+  function mitZeitlimit(url, ms) {
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var t = setTimeout(function () { if (ctrl) ctrl.abort(); }, ms);
+    return fetch(url, { cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+      .finally(function () { clearTimeout(t); });
+  }
+
+  function aus() {
+    zeige("aus", "Der Server ist gerade aus.");
+    infoEl.hidden = false; btn.hidden = false;
+    clearTimeout(timer); timer = setTimeout(pruefe, 10000);
+  }
+
+  function pruefe() {
+    if (laeuft) return; laeuft = true;
+    mitZeitlimit("adresse.json?t=" + Date.now(), 8000)
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        var url = d && typeof d.url === "string" ? d.url.trim() : "";
+        if (!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/?$/.test(url)) throw 0;
+        // Antwortet der Server? (/adresse erlaubt den Abruf von dieser Seite)
+        return mitZeitlimit(url.replace(/\/$/, "") + "/adresse?p=" + Date.now(), 8000).then(function (r) {
+          if (!r.ok) throw 0;
+          zeige("an", "Server ist an – du wirst weitergeleitet …");
+          location.replace(url);
+        });
+      })
+      .catch(aus)
+      .finally(function () { laeuft = false; });
+  }
+
+  btn.addEventListener("click", function () { zeige("such", "Suche den Server …"); clearTimeout(timer); pruefe(); });
+  pruefe();
+})();
+</script>
+</body>
+</html>

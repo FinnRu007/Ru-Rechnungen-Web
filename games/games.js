@@ -19,6 +19,18 @@
 
 const GAMES = [
   {
+    name: "Klingen & Zauber",
+    ordner: "klingen-und-zauber",
+    status: "Neu",
+    genre: "Koop-Abenteuer",
+    beschreibung:
+      "Bis zu vier Helden kämpfen sich gemeinsam durch 20 Räume voller Monster, Fallen und Bosse. " +
+      "Sechs Klassen mit je drei Wegen, Relikte, Skill-Baum und drei Schwierigkeiten. " +
+      "Läuft über einen eigenen Server: Ist er gerade aus, wartet die Seite und leitet weiter, sobald er startet.",
+    steuerung: "Tastatur und Maus · online zusammen spielen",
+    cover: "cover.jpg",
+  },
+  {
     name: "SchwingQuest",
     ordner: "schwingquest",
     status: "Neu",
