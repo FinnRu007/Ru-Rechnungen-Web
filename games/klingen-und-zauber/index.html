@@ -61,6 +61,19 @@
       .finally(function () { clearTimeout(t); });
   }
 
+  // Geheimer Spieler-Schlüssel: bleibt auf dieser festen Seite gespeichert, damit das Spiel
+  // Name und Sammel-Lexikon wiedererkennt, obwohl sich die Server-Adresse bei jedem Start ändert.
+  function spielerSchluessel() {
+    var t = "";
+    try { t = localStorage.getItem("kuz_tok") || ""; } catch (e) {}
+    if (!/^[a-z0-9]{12,40}$/.test(t)) {
+      var z = "abcdefghijkmnpqrstuvwxyz23456789", a = new Uint8Array(12); crypto.getRandomValues(a); t = "";
+      for (var i = 0; i < a.length; i++) t += z[a[i] % 32];
+      try { localStorage.setItem("kuz_tok", t); } catch (e) {}
+    }
+    return t;
+  }
+
   function aus() {
     zeige("aus", "Der Server ist gerade aus.");
     infoEl.hidden = false; btn.hidden = false;
@@ -78,7 +91,7 @@
         return mitZeitlimit(url.replace(/\/$/, "") + "/adresse?p=" + Date.now(), 8000).then(function (r) {
           if (!r.ok) throw 0;
           zeige("an", "Server ist an – du wirst weitergeleitet …");
-          location.replace(url);
+          location.replace(url.replace(/\/$/, "") + "/#tok=" + spielerSchluessel());
         });
       })
       .catch(aus)
